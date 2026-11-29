@@ -319,6 +319,10 @@
             24.157011
           ],
           [
+            120.864295,
+            24.157067
+          ],
+          [
             120.864343,
             24.157123
           ],
@@ -14188,8 +14192,8 @@
         "routeId": "taichung-kee-6273-0765cd-d1",
         "city": "taichung",
         "source_file": "taichung/taichung-kee-6273-0765cd-d1.geojson",
-        "distance_km": 99.31899999999999,
-        "duration_min": 117.17963333333333,
+        "distance_km": 99.318,
+        "duration_min": 112.25389999999999,
         "valhalla_config": "valhalla.json"
       }
     }

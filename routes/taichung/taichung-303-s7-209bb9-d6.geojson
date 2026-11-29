@@ -1543,6 +1543,18 @@
             24.308914
           ],
           [
+            120.724049,
+            24.308981
+          ],
+          [
+            120.724077,
+            24.308983
+          ],
+          [
+            120.724166,
+            24.308988
+          ],
+          [
             120.724495,
             24.309008
           ],
@@ -1696,8 +1708,8 @@
         "routeId": "taichung-303-s7-209bb9-d6",
         "city": "taichung",
         "source_file": "taichung/taichung-303-s7-209bb9-d6.geojson",
-        "distance_km": 16.343,
-        "duration_min": 29.690933333333337,
+        "distance_km": 16.344,
+        "duration_min": 29.692150000000005,
         "valhalla_config": "valhalla.json"
       }
     }
