@@ -148,12 +148,12 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
         className="group relative block w-full cursor-pointer border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-500"
       >
         {/* The sky above y=84 and the street-lamp margin left of x=90 are cropped. On phones
-            a 4:3 window anchored left keeps the yellow truck and the tossers big enough to play;
+            a 7:5 window anchored left keeps the yellow truck and the tossers big enough to play;
             from sm up the whole convoy fits. */}
         <svg
           viewBox="90 84 790 306"
           preserveAspectRatio="xMinYMax slice"
-          className="block aspect-[4/3] w-full select-none sm:aspect-[790/306]"
+          className="block aspect-[7/5] w-full select-none sm:aspect-[790/306]"
           aria-hidden="true"
         >
           <defs>
@@ -178,6 +178,12 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
             <clipPath id="scene-clip">
               <rect x="0" y="0" width="880" height="390" />
             </clipPath>
+            {/* Floral print for 阿嬤's shirt */}
+            <pattern id="w-floral" width="8" height="8" patternUnits="userSpaceOnUse">
+              <rect width="8" height="8" fill="#fde68a" />
+              <circle cx="2" cy="2" r="1.6" fill="#f43f5e" />
+              <circle cx="6" cy="6" r="1.4" fill="#0d9488" />
+            </pattern>
           </defs>
 
           <g clipPath="url(#scene-clip)">
@@ -526,55 +532,82 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
               </g>
             </g>
 
-            {/* ================= NEIGHBOUR QUEUEING WITH RECYCLABLES ================= */}
-            <g transform="translate(470, 240) scale(0.88)">
-              <ellipse cx="18" cy="56" rx="15" ry="4" fill="#0f172a" opacity="0.22" />
-              <line x1="13" y1="38" x2="11" y2="54" stroke="#1c1917" strokeWidth="4" strokeLinecap="round" />
-              <line x1="22" y1="38" x2="25" y2="54" stroke="#1c1917" strokeWidth="4" strokeLinecap="round" />
-              <rect x="6" y="15" width="22" height="26" rx="9" fill="#a78bfa" stroke="#1c1917" strokeWidth="2.2" />
-              <circle cx="17" cy="7" r="9" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
-              <path d="M8 6 Q10 -4 20 -2 Q27 0 26 7 Q20 1 8 6 Z" fill="#1c1917" />
-              <circle cx="12" cy="8" r="1.3" fill="#1c1917" />
+            {/* ================= 阿伯 QUEUEING WITH HIS BOTTLES ================= */}
+            <g transform="translate(488, 312) scale(0.9)">
+              <ellipse cx="0" cy="1" rx="16" ry="4" fill="#0f172a" opacity="0.2" />
+              <path d="M-5 -22 L-7 -4" fill="none" stroke="#1c1917" strokeWidth="9.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M-5 -22 L-7 -4" fill="none" stroke="#fed7aa" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M5 -22 L7 -4" fill="none" stroke="#1c1917" strokeWidth="9.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M5 -22 L7 -4" fill="none" stroke="#fed7aa" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+              <ellipse cx="-8" cy="-2" rx="6.5" ry="3.2" fill="#38bdf8" stroke="#1c1917" strokeWidth="1.5" />
+                <path d="M-11 -3.5 h6" stroke="#ffffff" strokeWidth="1.6" />
+              <ellipse cx="8" cy="-2" rx="6.5" ry="3.2" fill="#38bdf8" stroke="#1c1917" strokeWidth="1.5" />
+                <path d="M5 -3.5 h6" stroke="#ffffff" strokeWidth="1.6" />
+              {/* Shorts and white undershirt (汗衫) */}
+              <path d="M-12 -30 H12 V-20 H-12 Z" fill="#475569" stroke="#1c1917" strokeWidth="2.2" />
+              <path
+                d="M-11 -54 Q-6 -50 -5 -54 H5 Q6 -50 11 -54 Q18 -44 16 -32 Q15 -28 10 -28 H-10 Q-15 -28 -16 -32 Q-18 -44 -11 -54 Z"
+                fill="#f8fafc"
+                stroke="#1c1917"
+                strokeWidth="2.2"
+              />
+              <path d="M-11 -50 Q-17 -40 -20 -34" fill="none" stroke="#1c1917" strokeWidth="8.9" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M-11 -50 Q-17 -40 -20 -34" fill="none" stroke="#fed7aa" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
               {/* Clear bag of bottles for the recycling truck */}
-              <line x1="9" y1="24" x2="-1" y2="30" stroke="#1c1917" strokeWidth="3.5" strokeLinecap="round" />
-              <g transform="translate(-14, 26)">
-                <path d="M2 4 Q2 0 8 0 Q14 0 14 4 L16 18 Q16 22 8 22 Q0 22 0 18 Z" fill="#e0f2fe" fillOpacity="0.85" stroke="#1c1917" strokeWidth="1.8" />
+              <g transform="translate(-34, -38)">
+                <path d="M2 4 Q2 0 8 0 Q14 0 14 4 L16 18 Q16 22 8 22 Q0 22 0 18 Z" fill="#e0f2fe" fillOpacity="0.9" stroke="#1c1917" strokeWidth="1.8" />
                 <rect x="4" y="7" width="3.5" height="11" rx="1.5" fill="#22c55e" />
                 <rect x="9" y="5" width="3.5" height="13" rx="1.5" fill="#38bdf8" />
               </g>
+              <circle cx="0" cy="-64" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
+              <path d="M-10 -66 Q-11 -72 -7 -73 M10 -66 Q11 -72 7 -73" fill="none" stroke="#57534e" strokeWidth="2.4" strokeLinecap="round" />
+              <circle cx="-5" cy="-64" r="1.5" fill="#1c1917" />
+              <circle cx="2" cy="-64" r="1.5" fill="#1c1917" />
+              <path d="M-6 -59 Q-2 -56 2 -59" fill="none" stroke="#1c1917" strokeWidth="1.4" strokeLinecap="round" />
             </g>
 
-            {/* ================= FOREGROUND TOSSING NEIGHBOR ================= */}
-            <g transform="translate(422, 240)">
-              {/* Ground shadow */}
-              <ellipse cx="22" cy="75" rx="18" ry="5" fill="#0f172a" opacity="0.28" />
-              {/* Legs & slippers */}
-              <line x1="16" y1="48" x2="12" y2="68" stroke="#1c1917" strokeWidth="4.5" strokeLinecap="round" />
-              <line x1="26" y1="48" x2="32" y2="68" stroke="#1c1917" strokeWidth="4.5" strokeLinecap="round" />
-              {/* Classic blue-white slippers */}
-              <ellipse cx="10" cy="70" rx="7" ry="3.5" fill="#38bdf8" stroke="#1c1917" strokeWidth="1.5" />
-              <ellipse cx="34" cy="70" rx="7" ry="3.5" fill="#38bdf8" stroke="#1c1917" strokeWidth="1.5" />
-              {/* Torso */}
-              <rect x="9" y="21" width="24" height="30" rx="10" fill="#fb923c" stroke="#1c1917" strokeWidth="2.3" />
-              {/* Head */}
-              <circle cx="21" cy="11" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.3" />
-              <path d="M12 8 Q21 -2 31 8 Q26 4 12 8 Z" fill="#1c1917" />
-              {/* Happy eyes looking left toward truck */}
-              <circle cx="17" cy="11" r="1.4" fill="#1c1917" />
-              <path d="M15 15 Q17 17.5 20 15.5" fill="none" stroke="#1c1917" strokeWidth="1.5" strokeLinecap="round" />
-              {/* Throwing arm holding ready bag */}
+            {/* ================= 阿嬤 TOSSING HER BAG ================= */}
+            <g transform="translate(444, 312)">
+              <ellipse cx="0" cy="1" rx="16" ry="4" fill="#0f172a" opacity="0.2" />
+              <path d="M-5 -24 L-7 -4" fill="none" stroke="#1c1917" strokeWidth="10.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M-5 -24 L-7 -4" fill="none" stroke="#f9a8d4" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M5 -24 L8 -4" fill="none" stroke="#1c1917" strokeWidth="10.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M5 -24 L8 -4" fill="none" stroke="#f9a8d4" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+              <ellipse cx="-8" cy="-2" rx="6.5" ry="3.2" fill="#38bdf8" stroke="#1c1917" strokeWidth="1.5" />
+                <path d="M-11 -3.5 h6" stroke="#ffffff" strokeWidth="1.6" />
+              <ellipse cx="9" cy="-2" rx="6.5" ry="3.2" fill="#38bdf8" stroke="#1c1917" strokeWidth="1.5" />
+                <path d="M6 -3.5 h6" stroke="#ffffff" strokeWidth="1.6" />
+              {/* Floral blouse */}
+              <path
+                d="M-13 -48 Q-13 -54 -6 -54 H6 Q13 -54 13 -48 L15 -24 Q15 -20 10 -20 H-10 Q-15 -20 -15 -24 Z"
+                fill="url(#w-floral)"
+                stroke="#1c1917"
+                strokeWidth="2.2"
+              />
+              {/* Throwing arm holding the bag (swings on each toss) */}
               <g key={`arm-${throwPulse}`} className={throwPulse > 0 ? 'anim-neighbor-arm' : undefined}>
-                <path d="M12 28 L-2 18" stroke="#1c1917" strokeWidth="4" strokeLinecap="round" />
-                <g transform="translate(-14, 4)">
-                  <path d="M6 12 L4 6 L9 9 L12 5 L14 12 Z" fill="#0284c7" />
-                  <path
-                    d="M3 14 Q3 10 9 10 Q15 10 15 14 L17 24 Q17 28 9 28 Q1 28 1 24 Z"
-                    fill="#38bdf8"
-                    stroke="#1c1917"
-                    strokeWidth="2"
-                  />
+                <path d="M-9 -46 Q-18 -54 -20 -64" fill="none" stroke="#1c1917" strokeWidth="8.9" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M-9 -46 Q-18 -54 -20 -64" fill="none" stroke="#fed7aa" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+                <g transform="translate(-22, -72) scale(0.85)">
+                  <path d="M-3 -9 L-7 -17 L0 -12 L4 -18 L6 -9 Z" fill="#db2777" stroke="#1c1917" strokeWidth="1.6" strokeLinejoin="round" />
+                  <path d="M-9 -6 Q-9 -11 0 -11 Q9 -11 9 -6 L12 7 Q12 13 0 13 Q-12 13 -12 7 Z" fill="#f472b6" stroke="#1c1917" strokeWidth="2" />
+                  <path d="M-5 -4 Q-6 2 -4 6" fill="none" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" />
                 </g>
               </g>
+              <circle cx="0" cy="-64" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
+              {/* Permed curls */}
+              <g fill="#78716c" stroke="#1c1917" strokeWidth="1.6">
+                <circle cx="-8" cy="-70" r="4.5" />
+                <circle cx="-2" cy="-75" r="4.8" />
+                <circle cx="5" cy="-74" r="4.6" />
+                <circle cx="10" cy="-68" r="4.2" />
+                <circle cx="9" cy="-61" r="3.6" />
+              </g>
+              {/* Reading glasses and a determined smile */}
+              <circle cx="-5" cy="-63" r="3" fill="none" stroke="#1c1917" strokeWidth="1.4" />
+              <circle cx="2" cy="-63" r="3" fill="none" stroke="#1c1917" strokeWidth="1.4" />
+              <path d="M-2 -63 h1" stroke="#1c1917" strokeWidth="1.4" />
+              <path d="M-5 -57 Q-2 -55 1 -57" fill="none" stroke="#1c1917" strokeWidth="1.4" strokeLinecap="round" />
             </g>
 
             {/* ================= RECYCLING TRUCK SIDEKICK ================= */}
@@ -647,39 +680,32 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
                 {/* Glowing scooter headlight beam */}
                 <polygon points="732,262 666,246 666,294 732,276" fill="url(#headlight-cone)" />
 
-                {/* Rider (front) */}
-                <g transform="translate(744, 224)">
-                  <rect x="8" y="26" width="18" height="26" rx="8" fill="#38bdf8" stroke="#1c1917" strokeWidth="2.2" />
-                  {/* Face under a half helmet, eyes on the truck ahead */}
-                  <circle cx="17" cy="15" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
-                  <path d="M6 14 Q6 3 17 3 Q28 3 28 14 Z" fill="#f8fafc" stroke="#1c1917" strokeWidth="2.2" strokeLinejoin="round" />
-                  <line x1="5" y1="14" x2="29" y2="14" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" />
-                  <circle cx="11" cy="18" r="1.4" fill="#1c1917" />
-                  <path d="M9 22 Q11 23.5 13.5 22" fill="none" stroke="#1c1917" strokeWidth="1.4" strokeLinecap="round" />
-                  {/* Arm holding handlebar */}
-                  <path d="M11 33 L-4 32" stroke="#1c1917" strokeWidth="3.5" strokeLinecap="round" />
+                {/* Rider in a white half helmet, eyes on the truck ahead */}
+                <g transform="translate(761, 230)">
+                  <path d="M-4 26 L-20 27" fill="none" stroke="#1c1917" strokeWidth="8.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M-4 26 L-20 27" fill="none" stroke="#38bdf8" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                  <rect x="-10" y="16" width="20" height="26" rx="8" fill="#38bdf8" stroke="#1c1917" strokeWidth="2.2" />
+                  <circle cx="0" cy="8" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
+                  <path d="M-11 6 Q-11 -6 0 -6 Q11 -6 11 6 Z" fill="#f8fafc" stroke="#1c1917" strokeWidth="2.2" strokeLinejoin="round" />
+                  <line x1="-12" y1="6" x2="12" y2="6" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" />
+                  <circle cx="-5" cy="10" r="1.5" fill="#1c1917" />
+                  <path d="M-6 14 Q-3 16 0 14" fill="none" stroke="#1c1917" strokeWidth="1.3" strokeLinecap="round" />
                 </g>
 
-                {/* Passenger excitedly waving a trash bag! */}
-                <g transform="translate(776, 220)">
-                  <rect x="6" y="28" width="18" height="26" rx="8" fill="#fbbf24" stroke="#1c1917" strokeWidth="2.2" />
-                  {/* Excited passenger in a pink half helmet */}
-                  <circle cx="16" cy="16" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
-                  <path d="M5 15 Q5 4 16 4 Q27 4 27 15 Z" fill="#f9a8d4" stroke="#1c1917" strokeWidth="2.2" strokeLinejoin="round" />
-                  <line x1="4" y1="15" x2="28" y2="15" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" />
-                  <path d="M8 18 Q10 16.5 12 18" fill="none" stroke="#1c1917" strokeWidth="1.4" strokeLinecap="round" />
-                  <path d="M9 21.5 Q11.5 25.5 14 21.5 Z" fill="#9f1239" />
-                  {/* Raised arm holding pink bag */}
-                  <path d="M22 33 L36 16" stroke="#1c1917" strokeWidth="3.5" strokeLinecap="round" />
-                  <g transform="translate(30, -4)">
-                    <path d="M5 10 L3 4 L8 7 L11 3 L13 10 Z" fill="#db2777" />
-                    <path
-                      d="M2 12 Q2 8 8 8 Q14 8 14 12 L16 22 Q16 26 8 26 Q0 26 0 22 Z"
-                      fill="#f472b6"
-                      stroke="#1c1917"
-                      strokeWidth="1.8"
-                    />
+                {/* Passenger in a pink half helmet, waving the bag they came to deliver */}
+                <g transform="translate(789, 226)">
+                  <rect x="-10" y="16" width="20" height="26" rx="8" fill="#fbbf24" stroke="#1c1917" strokeWidth="2.2" />
+                  <path d="M6 22 Q14 14 18 4" fill="none" stroke="#1c1917" strokeWidth="8.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M6 22 Q14 14 18 4" fill="none" stroke="#fbbf24" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                  <g transform="translate(20, -6) scale(0.8)">
+                    <path d="M-3 -9 L-7 -17 L0 -12 L4 -18 L6 -9 Z" fill="#db2777" stroke="#1c1917" strokeWidth="1.6" strokeLinejoin="round" />
+                    <path d="M-9 -6 Q-9 -11 0 -11 Q9 -11 9 -6 L12 7 Q12 13 0 13 Q-12 13 -12 7 Z" fill="#f472b6" stroke="#1c1917" strokeWidth="2" />
                   </g>
+                  <circle cx="0" cy="8" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
+                  <path d="M-11 6 Q-11 -6 0 -6 Q11 -6 11 6 Z" fill="#f9a8d4" stroke="#1c1917" strokeWidth="2.2" strokeLinejoin="round" />
+                  <line x1="-12" y1="6" x2="12" y2="6" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M-7 10 Q-5 8 -3 10" fill="none" stroke="#1c1917" strokeWidth="1.3" strokeLinecap="round" />
+                  <path d="M-6 13 Q-3.5 17 -1 13 Z" fill="#9f1239" />
                 </g>
 
                 {/* Scooter body */}
