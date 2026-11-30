@@ -65,45 +65,48 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Tactile indie-zine card shadow */
-.zine-card {
-  background-color: var(--w-surface);
-  border: 1.5px solid var(--w-border);
-  box-shadow: 0 5px 0 var(--w-shadow-ink);
-}
+/* Component classes live in a layer so Tailwind utilities (bg-*, hover:*) can override them. */
+@layer components {
+  /* Tactile indie-zine card shadow */
+  .zine-card {
+    background-color: var(--w-surface);
+    border: 1.5px solid var(--w-border);
+    box-shadow: 0 5px 0 var(--w-shadow-ink);
+  }
 
-.zine-pill {
-  border: 1.5px solid var(--w-border);
-  box-shadow: 0 2px 0 var(--w-shadow-ink);
-}
+  .zine-pill {
+    border: 1.5px solid var(--w-border);
+    box-shadow: 0 2px 0 var(--w-shadow-ink);
+  }
 
-.zine-button-primary {
-  background-color: #facc15;
-  color: #1c1917;
-  border: 2px solid #1c1917;
-  box-shadow: 0 4px 0 #1c1917;
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
-}
+  .zine-button-primary {
+    background-color: #facc15;
+    color: #1c1917;
+    border: 2px solid #1c1917;
+    box-shadow: 0 4px 0 #1c1917;
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+  }
 
-:is(.dark .zine-button-primary) {
-  border-color: #fde047;
-  box-shadow: 0 4px 0 #ca8a04;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .zine-button-primary {
+  :is(.dark .zine-button-primary) {
     border-color: #fde047;
     box-shadow: 0 4px 0 #ca8a04;
   }
-}
 
-.zine-button-primary:hover {
-  background-color: #fde047;
-  transform: translateY(-2px);
-}
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) .zine-button-primary {
+      border-color: #fde047;
+      box-shadow: 0 4px 0 #ca8a04;
+    }
+  }
 
-.zine-button-primary:active {
-  transform: translateY(2px);
+  .zine-button-primary:hover {
+    background-color: #fde047;
+    transform: translateY(-2px);
+  }
+
+  .zine-button-primary:active {
+    transform: translateY(2px);
+  }
 }
 
 /* Skip link */
@@ -277,7 +280,7 @@ body {
     transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translate3d(-94px, 0, 0);
+    transform: translate3d(-58px, 0, 0);
   }
 }
 
@@ -288,16 +291,16 @@ body {
     animation-timing-function: cubic-bezier(0.2, 0.72, 0.32, 1);
   }
   46% {
-    transform: translate3d(0, -96px, 0) rotate(-175deg) scale(1.14);
+    transform: translate3d(0, -84px, 0) rotate(-175deg) scale(1.14);
     opacity: 1;
     animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.55);
   }
   88% {
-    transform: translate3d(0, -10px, 0) rotate(-330deg) scale(0.86);
+    transform: translate3d(0, 4px, 0) rotate(-330deg) scale(0.86);
     opacity: 1;
   }
   100% {
-    transform: translate3d(0, 4px, 0) rotate(-365deg) scale(0.55);
+    transform: translate3d(0, 14px, 0) rotate(-365deg) scale(0.55);
     opacity: 0;
   }
 }
@@ -497,6 +500,27 @@ body {
   .zine-button-primary:hover,
   .zine-button-primary:active {
     transform: none;
+  }
+}
+
+/* Final CTA: the truck drives across the night street */
+@keyframes cta-drive {
+  from {
+    transform: translate3d(-120px, 0, 0);
+  }
+  to {
+    transform: translate3d(1000px, 0, 0);
+  }
+}
+
+.anim-cta-drive {
+  animation: cta-drive 14s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-cta-drive {
+    animation: none;
+    transform: translate3d(440px, 0, 0);
   }
 }
 

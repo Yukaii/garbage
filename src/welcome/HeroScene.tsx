@@ -21,6 +21,27 @@ const BAG_PALETTES = [
   { fill: '#e2e8f0', tie: '#64748b', highlight: '#ffffff' },
 ] as const;
 
+/** Windows that get Taiwan's classic iron window grilles (鐵窗): x, y, w, h. */
+const GRILLE_WINDOWS = [
+  [38, 192, 16, 18],
+  [180, 160, 18, 20],
+  [446, 176, 18, 20],
+  [608, 162, 16, 18],
+  [716, 172, 18, 20],
+] as const;
+
+/** Wall-mounted AC units: x, y. */
+const AC_UNITS = [
+  [62, 216],
+  [150, 164],
+  [300, 200],
+  [584, 196],
+  [760, 160],
+] as const;
+
+/** Arcade (騎樓) pillar x positions along the ground floor. */
+const ARCADE_PILLARS = [24, 96, 168, 240, 312, 384, 456, 528, 600, 672, 744, 816] as const;
+
 interface HeroSceneProps {
   copy: WelcomeCopy;
   reducedMotion: boolean;
@@ -126,9 +147,13 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
         aria-hidden="true"
         className="group relative block w-full cursor-pointer border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-500"
       >
+        {/* The sky above y=84 and the street-lamp margin left of x=90 are cropped. On phones
+            a 4:3 window anchored left keeps the yellow truck and the tossers big enough to play;
+            from sm up the whole convoy fits. */}
         <svg
-          viewBox="0 0 880 390"
-          className="block h-auto w-full select-none"
+          viewBox="90 84 790 306"
+          preserveAspectRatio="xMinYMax slice"
+          className="block aspect-[4/3] w-full select-none sm:aspect-[790/306]"
           aria-hidden="true"
         >
           <defs>
@@ -162,20 +187,22 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
 
             {/* Soft dusk clouds (light mode) */}
             <g className="svg-light-only" fill="#ffffff" fillOpacity="0.55">
-              <ellipse cx="185" cy="72" rx="54" ry="16" />
-              <ellipse cx="215" cy="66" rx="34" ry="14" />
-              <ellipse cx="535" cy="58" rx="60" ry="15" />
-              <ellipse cx="570" cy="52" rx="36" ry="13" />
+              <ellipse cx="320" cy="122" rx="46" ry="12" />
+              <ellipse cx="346" cy="116" rx="30" ry="11" />
+              <ellipse cx="590" cy="112" rx="50" ry="12" />
+              <ellipse cx="620" cy="106" rx="30" ry="10" />
             </g>
 
             {/* Crescent moon & twinkling stars */}
             <g>
-              <circle cx="775" cy="60" r="24" fill="#fef08a" opacity="0.22" className="svg-dark-only" />
-              <path
-                d="M783 44a16 16 0 1 0 11 27 13 13 0 1 1-11-27Z"
-                fill="#fde047"
-              />
-              <g className="svg-dark-only" fill="#fef9c3">
+              <g transform="translate(60 54)">
+                <circle cx="775" cy="60" r="24" fill="#fef08a" opacity="0.22" className="svg-dark-only" />
+                <path
+                  d="M783 44a16 16 0 1 0 11 27 13 13 0 1 1-11-27Z"
+                  fill="#fde047"
+                />
+              </g>
+              <g className="svg-dark-only" fill="#fef9c3" transform="translate(30 62)">
                 <circle cx="88" cy="46" r="2" className="anim-star" />
                 <circle cx="242" cy="36" r="2.2" className="anim-star-delayed" />
                 <circle cx="388" cy="54" r="1.8" className="anim-star" />
@@ -259,6 +286,49 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
               <rect x="524" y="198" width="6" height="14" rx="2" fill="#f0fdfa" opacity="0.85" />
             </g>
 
+            {/* Iron window grilles (鐵窗) and AC units */}
+            <g stroke="#64748b" strokeOpacity="0.75" strokeWidth="1.4" fill="none">
+              {GRILLE_WINDOWS.map(([x, y, w, h]) => (
+                <g key={`grille-${x}-${y}`}>
+                  <rect x={x - 2} y={y - 2} width={w + 4} height={h + 4} rx="1.5" />
+                  <line x1={x + w / 3} y1={y - 2} x2={x + w / 3} y2={y + h + 2} />
+                  <line x1={x + (2 * w) / 3} y1={y - 2} x2={x + (2 * w) / 3} y2={y + h + 2} />
+                  <line x1={x - 2} y1={y + h / 2} x2={x + w + 2} y2={y + h / 2} />
+                </g>
+              ))}
+            </g>
+            <g>
+              {AC_UNITS.map(([x, y]) => (
+                <g key={`ac-${x}-${y}`} opacity="0.9">
+                  <rect x={x} y={y} width="17" height="12" rx="1.5" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="1.2" />
+                  <circle cx={x + 6} cy={y + 6} r="3.6" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
+                  <line x1={x + 12} y1={y + 3} x2={x + 12} y2={y + 9} stroke="#94a3b8" strokeWidth="1.2" />
+                </g>
+              ))}
+            </g>
+
+            {/* Ground-floor arcade (騎樓) with shopfront glow */}
+            <g className="svg-light-only">
+              <rect x="0" y="250" width="880" height="34" fill="#dcc7a8" />
+              <rect x="0" y="250" width="880" height="6" fill="#cbb390" />
+              {ARCADE_PILLARS.map((x, i) => (
+                <g key={`arcade-l-${x}`}>
+                  {i % 3 !== 1 && <rect x={x + 14} y="260" width="48" height="24" rx="2" fill="#fde68a" opacity="0.55" />}
+                  <rect x={x} y="256" width="10" height="28" fill="#c4a882" />
+                </g>
+              ))}
+            </g>
+            <g className="svg-dark-only">
+              <rect x="0" y="250" width="880" height="34" fill="#111b33" />
+              <rect x="0" y="250" width="880" height="6" fill="#0c1428" />
+              {ARCADE_PILLARS.map((x, i) => (
+                <g key={`arcade-d-${x}`}>
+                  {i % 3 !== 1 && <rect x={x + 14} y="260" width="48" height="24" rx="2" fill="#fbbf24" opacity="0.28" />}
+                  <rect x={x} y="256" width="10" height="28" fill="#0a1122" />
+                </g>
+              ))}
+            </g>
+
             {/* Streetlamps */}
             <g>
               {/* Left streetlamp */}
@@ -305,23 +375,12 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
               <line x1="864" y1="352" x2="890" y2="352" />
             </g>
 
-            {/* Background neighbor stepping out on the far sidewalk */}
-            <g transform="translate(88, 240)">
-              <circle cx="14" cy="12" r="8" fill="#fed7aa" stroke="#1c1917" strokeWidth="2" />
-              <path d="M8 9 Q14 2 20 9" fill="#1c1917" />
-              <rect x="6" y="21" width="16" height="22" rx="6" fill="#0d9488" stroke="#1c1917" strokeWidth="2" />
-              <line x1="10" y1="43" x2="9" y2="54" stroke="#1c1917" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="18" y1="43" x2="20" y2="54" stroke="#1c1917" strokeWidth="2.5" strokeLinecap="round" />
-              {/* Small bag in hand */}
-              <path d="M24 34 L34 34 L36 46 Q36 50 32 50 L26 50 Q22 50 22 46 Z" fill="#f472b6" stroke="#1c1917" strokeWidth="1.8" />
-            </g>
-
             {/* ================= YELLOW GARBAGE TRUCK (HERO) ================= */}
             <g className="anim-convoy-in">
               <g ref={truckCatchRef} className="anim-truck-catch">
                 <g className="anim-truck-bob">
                   {/* Ground shadow */}
-                  <ellipse cx="238" cy="332" rx="126" ry="10" fill="#0f172a" opacity="0.35" />
+                  <ellipse cx="248" cy="332" rx="138" ry="10" fill="#0f172a" opacity="0.35" />
 
                   {/* Headlight beam shining left */}
                   <polygon points="116,282 14,254 14,324 116,302" fill="url(#headlight-cone)" />
@@ -331,8 +390,8 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
                     {/* Note 1: eighth note */}
                     <g transform="translate(174, 168)">
                       <g className="anim-note-a">
-                        <ellipse cx="0" cy="12" rx="6" ry="4.4" transform="rotate(-18 0 12)" fill="#fbbf24" stroke="#1c1917" strokeWidth="1.2" />
-                        <path d="M4.8 11 V-8 Q13 -5 15 2" fill="none" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" />
+                        <ellipse cx="0" cy="12" rx="6" ry="4.4" transform="rotate(-18 0 12)" fill="#f97316" stroke="#1c1917" strokeWidth="1.2" />
+                        <path d="M4.8 11 V-8 Q13 -5 15 2" fill="none" stroke="#f97316" strokeWidth="3" strokeLinecap="round" />
                       </g>
                     </g>
                     {/* Note 2: beamed double eighth */}
@@ -366,66 +425,55 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
                     <rect x="2" y="12" width="12" height="4" rx="1.5" fill="#334155" />
                   </g>
 
-                  {/* Rear open compactor hopper (mouth faces right so bags arc right inside!) */}
-                  <g>
-                    {/* Dark inner hopper cavity */}
-                    <path
-                      d="M326 218 L368 232 L360 302 L326 302 Z"
-                      fill="#1e293b"
-                      stroke="#1c1917"
-                      strokeWidth="2.5"
-                      strokeLinejoin="round"
-                    />
-                    {/* Hopper angled lip */}
-                    <path
-                      d="M326 216 L362 216 Q374 216 372 228 L366 244 L334 244 Z"
-                      fill="#eab308"
-                      stroke="#1c1917"
-                      strokeWidth="2.5"
-                      strokeLinejoin="round"
-                    />
-                    {/* Lower hopper rim */}
-                    <path
-                      d="M332 276 L370 276 L364 304 L328 304 Z"
-                      fill="#facc15"
-                      stroke="#1c1917"
-                      strokeWidth="2.5"
-                      strokeLinejoin="round"
-                    />
-                    {/* Twin hanging food-scrap buckets on rear bumper */}
-                    <rect x="364" y="280" width="14" height="19" rx="3" fill="#0d9488" stroke="#1c1917" strokeWidth="2" />
-                    <rect x="362" y="278" width="18" height="4" rx="1.5" fill="#14b8a6" stroke="#1c1917" strokeWidth="1.5" />
+                  {/* Compactor body */}
+                  <rect x="198" y="196" width="124" height="110" rx="10" fill="#facc15" stroke="#1c1917" strokeWidth="2.8" />
+                  <rect x="206" y="203" width="108" height="9" rx="4.5" fill="#fef08a" opacity="0.75" />
+                  {/* Pressed ribs on the compactor body */}
+                  <g stroke="#e0a800" strokeWidth="2.2" strokeLinecap="round">
+                    <line x1="228" y1="218" x2="228" y2="240" />
+                    <line x1="258" y1="218" x2="258" y2="240" />
+                    <line x1="288" y1="218" x2="288" y2="240" />
                   </g>
+                  <rect x="200" y="246" width="120" height="17" fill="#0d9488" />
+                  <rect x="200" y="263" width="120" height="5" fill="#fef08a" />
+                  {/* Music-note emblem: the truck that sings */}
+                  <circle cx="260" cy="254" r="15" fill="#ffffff" stroke="#1c1917" strokeWidth="2.2" />
+                  <ellipse cx="255.5" cy="259" rx="4.6" ry="3.4" transform="rotate(-18 255.5 259)" fill="#0d9488" />
+                  <path d="M259.5 258 V245 Q266 247 267 252" fill="none" stroke="#0d9488" strokeWidth="2.6" strokeLinecap="round" />
 
-                  {/* Yellow compactor main body */}
-                  <rect
-                    x="198"
-                    y="198"
-                    width="134"
-                    height="108"
-                    rx="12"
+                  {/* Rear packer tailgate: rounded top, open hopper mouth at the back */}
+                  <path
+                    d="M316 198 H338 Q372 200 378 238 L382 300 Q382 306 376 306 L316 306 Z"
                     fill="#facc15"
                     stroke="#1c1917"
                     strokeWidth="2.8"
-                  />
-                  {/* Subtle top highlight */}
-                  <rect x="206" y="205" width="118" height="10" rx="5" fill="#fef08a" opacity="0.7" />
-                  {/* Municipal teal stripe along body */}
-                  <rect x="200" y="246" width="130" height="18" fill="#0d9488" />
-                  <rect x="200" y="264" width="130" height="5" fill="#fef08a" />
-                  {/* Cute recycling/leaf emblem on side */}
-                  <circle cx="265" cy="255" r="14" fill="#ffffff" stroke="#1c1917" strokeWidth="2" />
-                  <path
-                    d="M265 247 L271 257 H259 Z"
-                    fill="#10b981"
-                    stroke="#065f46"
-                    strokeWidth="1.2"
                     strokeLinejoin="round"
                   />
-                  {/* Safety reflector stripes near rear */}
-                  <g fill="#f97316" opacity="0.9">
-                    <rect x="314" y="276" width="10" height="5" rx="1.5" />
-                    <rect x="314" y="285" width="10" height="5" rx="1.5" />
+                  {/* Hydraulic ram */}
+                  <line x1="326" y1="212" x2="356" y2="238" stroke="#b45309" strokeWidth="3.2" strokeLinecap="round" />
+                  <circle cx="326" cy="212" r="3" fill="#1c1917" />
+                  <rect x="318" y="246" width="30" height="17" fill="#0d9488" />
+                  {/* Hopper mouth with bags already inside */}
+                  <path
+                    d="M384 240 L358 242 Q348 243 348 252 L348 276 Q348 284 356 284 L384 284 Z"
+                    fill="#1e293b"
+                    stroke="#1c1917"
+                    strokeWidth="2.6"
+                    strokeLinejoin="round"
+                  />
+                  <path d="M352 284 Q352 268 362 270 Q366 262 374 268 Q380 264 384 270 L384 284 Z" fill="#38bdf8" stroke="#1c1917" strokeWidth="1.6" />
+                  <path d="M366 284 Q368 274 376 276 Q382 274 384 279 L384 284 Z" fill="#f472b6" stroke="#1c1917" strokeWidth="1.6" />
+                  <path d="M356 241 L384 239" stroke="#fde047" strokeWidth="3" strokeLinecap="round" />
+                  {/* Sill and hanging food-scrap buckets */}
+                  <rect x="344" y="284" width="42" height="8" rx="2" fill="#eab308" stroke="#1c1917" strokeWidth="2" />
+                  <g stroke="#1c1917" strokeWidth="1.8">
+                    <path d="M350 292 H364 L362 308 H352 Z" fill="#0d9488" />
+                    <path d="M368 292 H382 L380 308 H370 Z" fill="#14b8a6" />
+                  </g>
+                  {/* Rear reflectors */}
+                  <g fill="#f97316">
+                    <rect x="326" y="276" width="10" height="5" rx="1.5" />
+                    <rect x="326" y="285" width="10" height="5" rx="1.5" />
                   </g>
 
                   {/* Cab (left front) */}
@@ -455,7 +503,7 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
                   {/* Front bumper */}
                   <rect x="108" y="298" width="22" height="10" rx="4" fill="#334155" stroke="#1c1917" strokeWidth="2" />
                   {/* Chassis beam */}
-                  <rect x="128" y="302" width="210" height="10" rx="4" fill="#1e293b" />
+                  <rect x="128" y="302" width="222" height="10" rx="4" fill="#1e293b" />
                 </g>
 
                 {/* Spinning wheels (outside idle bob so they stay grounded on asphalt!) */}
@@ -475,6 +523,24 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
                     <line x1="0" y1="-8" x2="0" y2="8" stroke="#1c1917" strokeWidth="2.2" />
                   </g>
                 </g>
+              </g>
+            </g>
+
+            {/* ================= NEIGHBOUR QUEUEING WITH RECYCLABLES ================= */}
+            <g transform="translate(470, 240) scale(0.88)">
+              <ellipse cx="18" cy="56" rx="15" ry="4" fill="#0f172a" opacity="0.22" />
+              <line x1="13" y1="38" x2="11" y2="54" stroke="#1c1917" strokeWidth="4" strokeLinecap="round" />
+              <line x1="22" y1="38" x2="25" y2="54" stroke="#1c1917" strokeWidth="4" strokeLinecap="round" />
+              <rect x="6" y="15" width="22" height="26" rx="9" fill="#a78bfa" stroke="#1c1917" strokeWidth="2.2" />
+              <circle cx="17" cy="7" r="9" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
+              <path d="M8 6 Q10 -4 20 -2 Q27 0 26 7 Q20 1 8 6 Z" fill="#1c1917" />
+              <circle cx="12" cy="8" r="1.3" fill="#1c1917" />
+              {/* Clear bag of bottles for the recycling truck */}
+              <line x1="9" y1="24" x2="-1" y2="30" stroke="#1c1917" strokeWidth="3.5" strokeLinecap="round" />
+              <g transform="translate(-14, 26)">
+                <path d="M2 4 Q2 0 8 0 Q14 0 14 4 L16 18 Q16 22 8 22 Q0 22 0 18 Z" fill="#e0f2fe" fillOpacity="0.85" stroke="#1c1917" strokeWidth="1.8" />
+                <rect x="4" y="7" width="3.5" height="11" rx="1.5" fill="#22c55e" />
+                <rect x="9" y="5" width="3.5" height="13" rx="1.5" fill="#38bdf8" />
               </g>
             </g>
 
@@ -584,9 +650,12 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
                 {/* Rider (front) */}
                 <g transform="translate(744, 224)">
                   <rect x="8" y="26" width="18" height="26" rx="8" fill="#38bdf8" stroke="#1c1917" strokeWidth="2.2" />
-                  {/* Helmet */}
-                  <circle cx="17" cy="14" r="11" fill="#f8fafc" stroke="#1c1917" strokeWidth="2.2" />
-                  <path d="M7 13 Q13 9 18 13 L16 19 Q10 20 7 13 Z" fill="#0f172a" />
+                  {/* Face under a half helmet, eyes on the truck ahead */}
+                  <circle cx="17" cy="15" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
+                  <path d="M6 14 Q6 3 17 3 Q28 3 28 14 Z" fill="#f8fafc" stroke="#1c1917" strokeWidth="2.2" strokeLinejoin="round" />
+                  <line x1="5" y1="14" x2="29" y2="14" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" />
+                  <circle cx="11" cy="18" r="1.4" fill="#1c1917" />
+                  <path d="M9 22 Q11 23.5 13.5 22" fill="none" stroke="#1c1917" strokeWidth="1.4" strokeLinecap="round" />
                   {/* Arm holding handlebar */}
                   <path d="M11 33 L-4 32" stroke="#1c1917" strokeWidth="3.5" strokeLinecap="round" />
                 </g>
@@ -594,9 +663,12 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
                 {/* Passenger excitedly waving a trash bag! */}
                 <g transform="translate(776, 220)">
                   <rect x="6" y="28" width="18" height="26" rx="8" fill="#fbbf24" stroke="#1c1917" strokeWidth="2.2" />
-                  {/* Helmet */}
-                  <circle cx="16" cy="15" r="10.5" fill="#fde68a" stroke="#1c1917" strokeWidth="2.2" />
-                  <path d="M6 15 Q12 11 16 15 L14 20 Q9 21 6 15 Z" fill="#0f172a" />
+                  {/* Excited passenger in a pink half helmet */}
+                  <circle cx="16" cy="16" r="10" fill="#fed7aa" stroke="#1c1917" strokeWidth="2.2" />
+                  <path d="M5 15 Q5 4 16 4 Q27 4 27 15 Z" fill="#f9a8d4" stroke="#1c1917" strokeWidth="2.2" strokeLinejoin="round" />
+                  <line x1="4" y1="15" x2="28" y2="15" stroke="#1c1917" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M8 18 Q10 16.5 12 18" fill="none" stroke="#1c1917" strokeWidth="1.4" strokeLinecap="round" />
+                  <path d="M9 21.5 Q11.5 25.5 14 21.5 Z" fill="#9f1239" />
                   {/* Raised arm holding pink bag */}
                   <path d="M22 33 L36 16" stroke="#1c1917" strokeWidth="3.5" strokeLinecap="round" />
                   <g transform="translate(30, -4)">
@@ -669,7 +741,7 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
 
             {/* ================= SPARKLE & +1 HIT POPUPS ================= */}
             {hits.map((hit) => (
-              <g key={hit.id} transform="translate(348, 224)">
+              <g key={hit.id} transform="translate(364, 226)">
                 <g className="anim-sparkle">
                   {/* Starburst */}
                   <path

@@ -56,6 +56,58 @@ function BrandTruckIcon() {
   );
 }
 
+/** Decorative night street along the bottom of the final CTA: the truck rolls past, notes trailing. */
+function CtaNightStreet() {
+  return (
+    <svg
+      viewBox="0 0 960 120"
+      preserveAspectRatio="xMidYMax slice"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full sm:h-32"
+      aria-hidden="true"
+    >
+      <g fill="#fef9c3">
+        <circle cx="60" cy="18" r="1.6" className="anim-star" />
+        <circle cx="210" cy="34" r="1.3" className="anim-star-delayed" />
+        <circle cx="770" cy="22" r="1.7" className="anim-star" />
+        <circle cx="900" cy="40" r="1.3" className="anim-star-delayed" />
+      </g>
+      {/* Rooftops with water towers */}
+      <path
+        d="M0 86 V58 H70 V44 H150 V62 H230 V50 H300 V86 Z M660 86 V54 H740 V40 H820 V60 H890 V48 H960 V86 Z"
+        fill="#0b1222"
+      />
+      <g fill="#0b1222">
+        <rect x="96" y="32" width="14" height="12" rx="2" />
+        <rect x="762" y="28" width="14" height="12" rx="2" />
+      </g>
+      <g fill="#fde68a" opacity="0.55">
+        <rect x="20" y="66" width="8" height="9" rx="1" />
+        <rect x="92" y="54" width="8" height="9" rx="1" />
+        <rect x="180" y="70" width="8" height="9" rx="1" />
+        <rect x="700" y="64" width="8" height="9" rx="1" />
+        <rect x="790" y="52" width="8" height="9" rx="1" />
+        <rect x="910" y="60" width="8" height="9" rx="1" />
+      </g>
+      {/* Road */}
+      <rect x="0" y="86" width="960" height="34" fill="#020617" />
+      <line x1="0" y1="104" x2="960" y2="104" stroke="#facc15" strokeWidth="3" strokeDasharray="22 18" opacity="0.6" />
+      {/* Truck rolling left to right across the card */}
+      <g className="anim-cta-drive">
+        <g transform="translate(0 46) scale(1.5)">
+          <text x="44" y="0" fontSize="12" fill="#2dd4bf" fontWeight="900">♪</text>
+          <text x="56" y="-6" fontSize="10" fill="#fb7185" fontWeight="900">♫</text>
+          <rect x="2" y="6" width="20" height="15" rx="3" fill="#facc15" stroke="#1c1917" strokeWidth="1.6" />
+          <rect x="3" y="13" width="18" height="4" fill="#0d9488" />
+          <path d="M22 8 H29 Q33 8 34 14 V21 H22 Z" fill="#facc15" stroke="#1c1917" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M24 10 H29 L31.5 14 H24 Z" fill="#bae6fd" />
+          <circle cx="9" cy="22.5" r="3.5" fill="#1e293b" stroke="#facc15" strokeWidth="1.3" />
+          <circle cx="27" cy="22.5" r="3.5" fill="#1e293b" stroke="#facc15" strokeWidth="1.3" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 function getInitialTheme(): { dark: boolean; manual: boolean } {
   try {
     const saved = localStorage.getItem('darkMode');
@@ -443,11 +495,11 @@ export default function WelcomeApp() {
               </p>
             </div>
 
-            <ol className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <ol className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
               {copy.tips.items.map((tip, idx) => (
                 <li
                   key={tip.title}
-                  className={`zine-card rounded-2xl p-5 ${idx === 4 ? 'md:col-span-2 lg:col-span-2' : ''}`}
+                  className={`zine-card rounded-2xl p-5 lg:col-span-2 ${idx === 4 ? 'md:col-span-2 lg:col-span-3' : idx === 3 ? 'lg:col-span-3' : ''}`}
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-400 text-xs font-black text-stone-950">
@@ -472,11 +524,8 @@ export default function WelcomeApp() {
         {/* ================= FINAL CTA ================= */}
         <section className="pb-16 sm:pb-20">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
-            <div className="zine-card relative overflow-hidden rounded-3xl bg-stone-900 px-6 py-10 text-center text-white dark:bg-[#131c31] sm:px-12 sm:py-14">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-amber-400 via-teal-400 to-orange-400"
-              />
+            <div className="zine-card relative overflow-hidden rounded-3xl border-stone-950 bg-[#111a30] px-6 pt-10 pb-36 text-center text-white dark:border-[#26334d] sm:px-12 sm:pt-14 sm:pb-40">
+              <CtaNightStreet />
               <h2 className="text-2xl font-black tracking-tight text-white sm:text-4xl">
                 {copy.finalCta.title}
               </h2>
