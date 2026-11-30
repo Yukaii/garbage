@@ -115,6 +115,12 @@ export default function AboutModal({
             </h2>
             <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
               收錄台北市、新北市、台中市、高雄市、彰化縣與雲林縣的垃圾車及資源回收車停靠點、清運路線與到達時間，幫你輕鬆掌握出門倒垃圾的時間。
+              <a
+                href="/welcome/"
+                className="ml-1.5 font-medium text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
+              >
+                新手介紹頁（繁中 / EN / 日本語 / 한국어）
+              </a>
             </p>
           </div>
           <button

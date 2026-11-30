@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin, type PluginOption } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
@@ -17,6 +18,23 @@ function htmlEnvPlugin(): Plugin {
           /%%VITE_GA_ID%%/g,
           process.env.VITE_GA_ID || ''
         )
+    },
+  }
+}
+
+// /welcome/<slug>/ pages are copies of welcome/index.html written by scripts/prerender.ts
+// after the build; in dev, serve the same entry for them.
+function welcomeLocaleDevRewrite(): Plugin {
+  return {
+    name: 'welcome-locale-dev-rewrite',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url && /^\/welcome\/(?:zh-tw|en|ja|ko)\/?(?:[?#]|$)/.test(req.url)) {
+          req.url = req.url.replace(/^\/welcome\/[^/?#]+\/?/, '/welcome/')
+        }
+        next()
+      })
     },
   }
 }
@@ -59,6 +77,7 @@ export default defineConfig({
     react(),
     ...reactCompiler(),
     htmlEnvPlugin(),
+    welcomeLocaleDevRewrite(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/*.png'],
@@ -95,16 +114,32 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Static schedules must remain normal HTML navigations after the PWA
-        // takes control, rather than receiving the interactive map app shell.
-        navigateFallbackDenylist: [/^\/(?:taipei|new-taipei|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/],
+        // Static schedules and the /welcome/ landing page must remain normal HTML
+        // navigations after the PWA takes control, rather than receiving the map shell.
+        navigateFallbackDenylist: [
+          /^\/welcome(?:\/|$)/,
+          /^\/(?:taipei|new-taipei|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
+        ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        // Legacy /welcome/?lang=xx links should still hit the precached /welcome/ page offline
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^lang$/],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
         cleanupOutdatedCaches: true,
         // Take control of open pages as soon as a worker activates (first install and
         // user-approved updates), so offline support doesn't wait for a second visit.
         clientsClaim: true,
         runtimeCaching: [
+          {
+            // /welcome/<slug>/ pages are written by prerender after the precache manifest
+            // is built, so cache them on visit for offline revisits.
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && /^\/welcome\/[^/]+\/$/.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'welcome-pages',
+              expiration: { maxEntries: 8 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             // City point data changes at most weekly: serve the cached copy instantly and
             // refresh it in the background, instead of blocking on the network
@@ -146,5 +181,13 @@ export default defineConfig({
       }
     })
   ],
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('index.html', import.meta.url)),
+        welcome: fileURLToPath(new URL('welcome/index.html', import.meta.url)),
+      },
+    },
+  },
   base: '/',
 })
