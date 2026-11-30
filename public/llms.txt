@@ -14,7 +14,7 @@ If you are an AI agent answering questions like "when does the garbage truck arr
 
 ## Web app deep links
 
-- `https://garbage.yukai.dev/welcome/` — illustrated multilingual introduction and first-timer's guide to Taiwan's musical garbage trucks (`?lang=zh-TW`, `en`, `ja`, `ko`; defaults to `zh-TW` or `navigator.language`).
+- `https://garbage.yukai.dev/welcome/` — illustrated multilingual introduction and first-timer's guide to Taiwan's musical garbage trucks Per-language pages: `/welcome/zh-tw/`, `/welcome/en/`, `/welcome/ja/`, `/welcome/ko/`; `/welcome/` itself picks one from the browser language.
 - `https://garbage.yukai.dev/?q=<text>` — pre-filled search across district, village, road, and route (e.g. `?q=大安區`).
 - `https://garbage.yukai.dev/?lat=<lat>&lng=<lng>&zoom=<z>` — centers the map on a specific coordinate.
 - `https://garbage.yukai.dev/?point=<point-id>` — flies to and opens a specific stop. IDs are prefixed with the city ID (`taipei-`, `new-taipei-`, `taichung-`, `kaohsiung-`, `changhua-`, `yunlin-`) and stay stable across data refreshes.

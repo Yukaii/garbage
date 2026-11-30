@@ -11,6 +11,7 @@ const STEP_ICONS = [MapPin, Clock, ShoppingBag] as const;
 
 export function ScrollRoadSection({ copy, reducedMotion }: ScrollRoadSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const stepsRef = useRef<HTMLOListElement>(null);
   const [activeStep, setActiveStep] = useState<number>(reducedMotion ? 2 : 0);
 
   useEffect(() => {
@@ -29,13 +30,14 @@ export function ScrollRoadSection({ copy, reducedMotion }: ScrollRoadSectionProp
     const update = () => {
       rafId = 0;
       const node = sectionRef.current;
-      if (!node) return;
-      const rect = node.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      // Progress starts as the section enters the lower viewport and finishes once step 3 is comfortably in view
-      const startY = vh * 0.85;
-      const endY = vh * 0.25 - rect.height * 0.25;
-      const raw = (startY - rect.top) / Math.max(1, startY - endY);
+      const steps = stepsRef.current;
+      if (!node || !steps) return;
+      // Track the step cards, not the whole section: progress runs from the first
+      // card's top to the last card's bottom crossing mid-viewport, so on mobile
+      // (stacked cards) whichever card is centred is the one the truck is at.
+      const rect = steps.getBoundingClientRect();
+      const readingLine = (window.innerHeight || 800) * 0.5;
+      const raw = (readingLine - rect.top) / Math.max(1, rect.height);
       const progress = Math.max(0, Math.min(1, raw));
 
       // Move truck smoothly across SVG coordinate space x: 0 -> 490 (stops at ~95, ~340, ~585)
@@ -71,7 +73,7 @@ export function ScrollRoadSection({ copy, reducedMotion }: ScrollRoadSectionProp
       id="how-it-works"
       ref={sectionRef}
       aria-labelledby="how-it-works-heading"
-      className="scroll-mt-20 py-14 sm:py-20"
+      className="scroll-mt-28 py-14 sm:scroll-mt-20 sm:py-20"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="max-w-2xl">
@@ -90,14 +92,12 @@ export function ScrollRoadSection({ copy, reducedMotion }: ScrollRoadSectionProp
         </div>
 
         {/* Sticky-friendly scroll-driven road track */}
-        <div className="zine-card sticky top-18 z-20 mt-8 overflow-hidden rounded-2xl p-3 sm:p-4">
+        <div className="zine-card sticky top-26 z-20 sm:top-18 mt-8 overflow-hidden rounded-2xl p-3 sm:p-4">
           <svg
             viewBox="0 0 720 118"
             className="block h-auto w-full"
-            role="img"
-            aria-label={how.roadLabel}
+            aria-hidden="true"
           >
-            <title>{how.roadLabel}</title>
 
             {/* Road strip */}
             <rect x="20" y="64" width="680" height="36" rx="18" fill="#334155" className="svg-light-only" />
@@ -222,7 +222,7 @@ export function ScrollRoadSection({ copy, reducedMotion }: ScrollRoadSectionProp
         </div>
 
         {/* 3 Step cards */}
-        <ol className="mt-6 grid gap-5 md:grid-cols-3">
+        <ol ref={stepsRef} className="mt-6 grid gap-5 md:grid-cols-3">
           {how.steps.map((step, index) => {
             const Icon = STEP_ICONS[index];
             const isActive = reducedMotion || activeStep === index;

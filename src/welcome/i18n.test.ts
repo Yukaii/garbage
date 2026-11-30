@@ -4,6 +4,7 @@ import {
   buildUrlWithLocale,
   COPY,
   detectInitialLocale,
+  localeFromPath,
   parseLocaleTag,
   SUPPORTED_LOCALES,
   WELCOME_CITIES,
@@ -11,21 +12,21 @@ import {
 
 describe('welcome i18n locale detection', () => {
   test('prefers ?lang= over navigator languages', () => {
-    expect(detectInitialLocale('?lang=ko', ['en-US', 'ja'])).toBe('ko');
-    expect(detectInitialLocale('?lang=ja', ['ko-KR'])).toBe('ja');
-    expect(detectInitialLocale('?lang=en-US', ['zh-TW'])).toBe('en');
-    expect(detectInitialLocale('?lang=zh-Hant', ['en-US'])).toBe('zh-TW');
+    expect(detectInitialLocale('/welcome/', '?lang=ko', ['en-US', 'ja'])).toBe('ko');
+    expect(detectInitialLocale('/welcome/', '?lang=ja', ['ko-KR'])).toBe('ja');
+    expect(detectInitialLocale('/welcome/', '?lang=en-US', ['zh-TW'])).toBe('en');
+    expect(detectInitialLocale('/welcome/', '?lang=zh-Hant', ['en-US'])).toBe('zh-TW');
   });
 
   test('falls back to navigator.languages in preference order', () => {
-    expect(detectInitialLocale('', ['fr-FR', 'ko-KR', 'en-US'])).toBe('ko');
-    expect(detectInitialLocale('', ['ja-JP'])).toBe('ja');
-    expect(detectInitialLocale('', [], 'en-GB')).toBe('en');
+    expect(detectInitialLocale('/welcome/', '', ['fr-FR', 'ko-KR', 'en-US'])).toBe('ko');
+    expect(detectInitialLocale('/welcome/', '', ['ja-JP'])).toBe('ja');
+    expect(detectInitialLocale('/welcome/', '', [], 'en-GB')).toBe('en');
   });
 
   test('defaults to zh-TW when query and browser locales are unsupported', () => {
-    expect(detectInitialLocale('', ['fr-FR', 'de-DE'])).toBe('zh-TW');
-    expect(detectInitialLocale('?lang=es', ['pt-BR'])).toBe('zh-TW');
+    expect(detectInitialLocale('/welcome/', '', ['fr-FR', 'de-DE'])).toBe('zh-TW');
+    expect(detectInitialLocale('/welcome/', '?lang=es', ['pt-BR'])).toBe('zh-TW');
   });
 
   test('parseLocaleTag handles short aliases and case', () => {
@@ -35,9 +36,19 @@ describe('welcome i18n locale detection', () => {
     expect(parseLocaleTag('')).toBeNull();
   });
 
-  test('buildUrlWithLocale preserves hash and other params', () => {
-    expect(buildUrlWithLocale('https://garbage.yukai.dev/welcome/?ref=menu#how-it-works', 'ko'))
-      .toBe('https://garbage.yukai.dev/welcome/?ref=menu&lang=ko#how-it-works');
+  test('the /welcome/<slug>/ path wins over ?lang= and the browser', () => {
+    expect(detectInitialLocale('/welcome/ja/', '?lang=ko', ['en-US'])).toBe('ja');
+    expect(detectInitialLocale('/welcome/zh-tw/', '', ['en-US'])).toBe('zh-TW');
+    expect(localeFromPath('/welcome/')).toBeNull();
+    expect(localeFromPath('/welcome/fr/')).toBeNull();
+    expect(localeFromPath('/welcome/ko')).toBe('ko');
+  });
+
+  test('buildUrlWithLocale moves to the locale path, dropping ?lang= but keeping the rest', () => {
+    expect(buildUrlWithLocale('https://garbage.yukai.dev/welcome/?ref=menu&lang=en#how-it-works', 'ko'))
+      .toBe('https://garbage.yukai.dev/welcome/ko/?ref=menu#how-it-works');
+    expect(buildUrlWithLocale('https://garbage.yukai.dev/welcome/en/', 'zh-TW'))
+      .toBe('https://garbage.yukai.dev/welcome/zh-tw/');
   });
 });
 

@@ -180,36 +180,12 @@ body {
   }
 }
 
-@keyframes truck-catch-pop {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  35% {
-    transform: translate3d(0, -5px, 0) scale(1.025, 0.975);
-  }
-  70% {
-    transform: translate3d(0, 1.5px, 0) scale(0.99, 1.015);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
 @keyframes wheel-spin-ccw {
   from {
     transform: rotate(0deg);
   }
   to {
     transform: rotate(-360deg);
-  }
-}
-
-@keyframes wheel-spin-cw {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
   }
 }
 
@@ -372,19 +348,12 @@ body {
 .anim-truck-catch {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: truck-catch-pop 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .anim-wheel-ccw {
   transform-box: fill-box;
   transform-origin: center;
   animation: wheel-spin-ccw 1.15s linear infinite;
-}
-
-.anim-wheel-cw {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: wheel-spin-cw 1.25s linear infinite;
 }
 
 .anim-note-a {
@@ -483,13 +452,15 @@ body {
     scroll-behavior: auto;
   }
 
+  .welcome-skip-link {
+    transition: none;
+  }
+
   .anim-convoy-in,
   .anim-scooter-in,
   .anim-truck-bob,
   .anim-truck-bob-delayed,
-  .anim-truck-catch,
   .anim-wheel-ccw,
-  .anim-wheel-cw,
   .anim-beacon,
   .anim-star,
   .anim-star-delayed,
@@ -527,4 +498,9 @@ body {
   .zine-button-primary:active {
     transform: none;
   }
+}
+
+/* Break Japanese at phrase boundaries (Chromium); elsewhere this is ignored. */
+:lang(ja) :is(h1, h2, h3, p) {
+  word-break: auto-phrase;
 }

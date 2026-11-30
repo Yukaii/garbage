@@ -15,7 +15,11 @@ import {
   COPY,
   detectInitialLocale,
   LOCALE_LABELS,
+  LOCALE_OG,
+  localeFromPath,
+  localePath,
   SUPPORTED_LOCALES,
+  WELCOME_BASE_PATH,
   WELCOME_CITIES,
   type Locale,
 } from './i18n';
@@ -24,6 +28,16 @@ import { ScrollRoadSection } from './ScrollRoadSection';
 
 const INSTAGRAM_POST_URL = 'https://www.instagram.com/p/DgSM2h1n4lU/';
 const INSTAGRAM_AUTHOR_URL = 'https://www.instagram.com/yun_san1208/';
+const ORIGIN = 'https://garbage.yukai.dev';
+const THEME_COLOR = { light: '#fffbf2', dark: '#0b1120' } as const;
+
+function currentLocale(): Locale {
+  return detectInitialLocale(window.location.pathname, window.location.search, navigator.languages, navigator.language);
+}
+
+function setMeta(selector: string, content: string) {
+  document.querySelector(selector)?.setAttribute('content', content);
+}
 
 function BrandTruckIcon() {
   return (
@@ -58,9 +72,7 @@ function getInitialTheme(): { dark: boolean; manual: boolean } {
 }
 
 export default function WelcomeApp() {
-  const [locale, setLocale] = useState<Locale>(() =>
-    detectInitialLocale(window.location.search, navigator.languages, navigator.language),
-  );
+  const [locale, setLocale] = useState<Locale>(currentLocale);
   const [themeState, setThemeState] = useState(getInitialTheme);
   const [reducedMotion, setReducedMotion] = useState<boolean>(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -68,21 +80,32 @@ export default function WelcomeApp() {
 
   const copy = COPY[locale];
 
-  // Sync <html lang>, title, and meta description whenever locale changes
+  // Legacy `?lang=xx` links move to their `/welcome/<slug>/` page
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('lang')) {
+      window.history.replaceState(null, '', buildUrlWithLocale(window.location.href, currentLocale()));
+    }
+  }, []);
+
+  // Sync <html lang>, title, description, canonical and social meta whenever locale changes.
+  // The prerendered /welcome/<slug>/ pages already ship these; this keeps client-side switches honest.
   useEffect(() => {
     document.documentElement.lang = locale;
     document.title = copy.meta.title;
-    const descEl = document.querySelector('meta[name="description"]');
-    if (descEl) {
-      descEl.setAttribute('content', copy.meta.description);
-    }
+    setMeta('meta[name="description"]', copy.meta.description);
+    setMeta('meta[property="og:title"]', copy.meta.title);
+    setMeta('meta[property="og:description"]', copy.meta.description);
+    setMeta('meta[name="twitter:title"]', copy.meta.title);
+    setMeta('meta[name="twitter:description"]', copy.meta.description);
+    setMeta('meta[property="og:locale"]', LOCALE_OG[locale]);
+    const path = localeFromPath(window.location.pathname) ? localePath(locale) : WELCOME_BASE_PATH;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', `${ORIGIN}${path}`);
+    setMeta('meta[property="og:url"]', `${ORIGIN}${path}`);
   }, [locale, copy.meta.title, copy.meta.description]);
 
   // Keep locale in sync on browser back/forward navigation
   useEffect(() => {
-    const onPopState = () => {
-      setLocale(detectInitialLocale(window.location.search, navigator.languages, navigator.language));
-    };
+    const onPopState = () => setLocale(currentLocale());
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -92,6 +115,13 @@ export default function WelcomeApp() {
     const root = document.documentElement;
     root.classList.toggle('dark', themeState.dark);
     root.classList.toggle('light', !themeState.dark);
+    // A manual override must win over the media-queried theme-color tags
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+      if (themeState.manual) {
+        meta.removeAttribute('media');
+        meta.setAttribute('content', themeState.dark ? THEME_COLOR.dark : THEME_COLOR.light);
+      }
+    }
     if (themeState.manual) {
       try {
         localStorage.setItem('darkMode', String(themeState.dark));
@@ -123,7 +153,7 @@ export default function WelcomeApp() {
     setLocale(next);
     const nextUrl = buildUrlWithLocale(window.location.href, next);
     if (nextUrl !== window.location.href) {
-      window.history.replaceState(null, '', nextUrl);
+      window.history.pushState(null, '', nextUrl);
     }
   };
 
@@ -210,8 +240,8 @@ export default function WelcomeApp() {
                 <span>{copy.hero.badge}</span>
               </div>
 
-              <h1 className="mt-3 text-3xl leading-[1.15] font-black tracking-tight text-[var(--w-ink)] sm:text-5xl">
-                <span className="block">{copy.hero.titleLine1}</span>
+              <h1 className="mt-3 text-3xl leading-[1.15] font-black tracking-tight text-balance text-[var(--w-ink)] sm:text-5xl">
+                <span className="block">{copy.hero.titleLine1}</span>{' '}
                 <span className="mt-1 inline-block decoration-amber-400 decoration-4 underline-offset-8 sm:underline">
                   {copy.hero.titleLine2}
                 </span>
@@ -275,7 +305,7 @@ export default function WelcomeApp() {
                 <figure className="zine-card rounded-2xl p-6">
                   <div className="flex items-center gap-2 text-xs font-extrabold tracking-wider text-amber-700 uppercase dark:text-amber-300">
                     <span aria-hidden="true">🛵</span>
-                    <span>22:00 · KAOHSIUNG</span>
+                    <span>{copy.story.nightBadge}</span>
                   </div>
                   <blockquote className="mt-3 text-lg leading-snug font-black text-[var(--w-ink)] sm:text-xl">
                     {copy.story.quote}
@@ -361,7 +391,7 @@ export default function WelcomeApp() {
                 <li key={city.id}>
                   <a
                     href={`/${city.id}/`}
-                    className="zine-card group flex h-full flex-col justify-between rounded-2xl p-5 transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+                    className="zine-card group flex h-full flex-col justify-between rounded-2xl p-5 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
                   >
                     <div>
                       <div className="flex items-baseline justify-between gap-2">
@@ -384,7 +414,7 @@ export default function WelcomeApp() {
                         <span>{copy.cities.scheduleCta}</span>
                       </span>
                       <ChevronRight
-                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                         aria-hidden="true"
                       />
                     </div>
@@ -476,7 +506,7 @@ export default function WelcomeApp() {
               <BrandTruckIcon />
               <span>{copy.nav.brand}</span>
             </div>
-            <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold">
+            <nav aria-label={copy.footer.navLabel} className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold">
               <a
                 href="/"
                 className="hover:text-[var(--w-ink)] hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
@@ -514,7 +544,7 @@ export default function WelcomeApp() {
               href={INSTAGRAM_AUTHOR_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-[var(--w-ink)] underline underline-offset-4"
+              className="font-bold text-[var(--w-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
             >
               {copy.story.creditAuthorHandle}
             </a>
@@ -523,7 +553,7 @@ export default function WelcomeApp() {
               href={INSTAGRAM_POST_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-[var(--w-ink)] underline underline-offset-4"
+              className="font-bold text-[var(--w-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
             >
               {copy.story.creditComicTitle}
             </a>

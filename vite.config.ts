@@ -22,6 +22,23 @@ function htmlEnvPlugin(): Plugin {
   }
 }
 
+// /welcome/<slug>/ pages are copies of welcome/index.html written by scripts/prerender.ts
+// after the build; in dev, serve the same entry for them.
+function welcomeLocaleDevRewrite(): Plugin {
+  return {
+    name: 'welcome-locale-dev-rewrite',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url && /^\/welcome\/(?:zh-tw|en|ja|ko)\/?(?:[?#]|$)/.test(req.url)) {
+          req.url = req.url.replace(/^\/welcome\/[^/?#]+\/?/, '/welcome/')
+        }
+        next()
+      })
+    },
+  }
+}
+
 // React Compiler (stable Babel build) memoizes components and hooks at build time.
 // It needs Babel 7: babel-plugin-react-compiler 1.0 mis-parses Babel 8's AST, so @babel/core
 // stays on ^7 (@rolldown/plugin-babel ^0.3 is fine with Babel 7).
@@ -60,6 +77,7 @@ export default defineConfig({
     react(),
     ...reactCompiler(),
     htmlEnvPlugin(),
+    welcomeLocaleDevRewrite(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/*.png'],
@@ -103,12 +121,25 @@ export default defineConfig({
           /^\/(?:taipei|new-taipei|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
         ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        // Legacy /welcome/?lang=xx links should still hit the precached /welcome/ page offline
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^lang$/],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
         cleanupOutdatedCaches: true,
         // Take control of open pages as soon as a worker activates (first install and
         // user-approved updates), so offline support doesn't wait for a second visit.
         clientsClaim: true,
         runtimeCaching: [
+          {
+            // /welcome/<slug>/ pages are written by prerender after the precache manifest
+            // is built, so cache them on visit for offline revisits.
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && /^\/welcome\/[^/]+\/$/.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'welcome-pages',
+              expiration: { maxEntries: 8 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             // City point data changes at most weekly: serve the cached copy instantly and
             // refresh it in the background, instead of blocking on the network

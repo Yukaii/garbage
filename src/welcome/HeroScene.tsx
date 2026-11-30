@@ -11,13 +11,14 @@ interface FlyingBag {
 
 interface HitPop {
   id: number;
-  label: string;
+  /** Index into the current locale's hitFeedback, so a language switch mid-flight relabels it. */
+  feedbackIndex: number;
 }
 
 const BAG_PALETTES = [
-  { fill: '#38bdf8', tie: '#0284c7', highlight: '#bae6fd' }, // Taipei municipal blue
-  { fill: '#f472b6', tie: '#db2777', highlight: '#fbcfe8' }, // New Taipei municipal pink
-  { fill: '#e2e8f0', tie: '#64748b', highlight: '#ffffff' }, // Classic white bag
+  { fill: '#38bdf8', tie: '#0284c7', highlight: '#bae6fd' },
+  { fill: '#f472b6', tie: '#db2777', highlight: '#fbcfe8' },
+  { fill: '#e2e8f0', tie: '#64748b', highlight: '#ffffff' },
 ] as const;
 
 interface HeroSceneProps {
@@ -29,20 +30,32 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
   const [score, setScore] = useState(0);
   const [bags, setBags] = useState<FlyingBag[]>([]);
   const [hits, setHits] = useState<HitPop[]>([]);
-  const [catchPulse, setCatchPulse] = useState(0);
   const [throwPulse, setThrowPulse] = useState(0);
   const [lastFeedbackIndex, setLastFeedbackIndex] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
 
   const nextIdRef = useRef(1);
-  const timersRef = useRef<number[]>([]);
+  const scoreRef = useRef(0);
+  const timersRef = useRef(new Set<number>());
+  // The truck stays mounted; the catch bounce is replayed via WAAPI so the
+  // wheels, notes and beacon keep animating instead of restarting.
+  const truckCatchRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
     const timers = timersRef.current;
     return () => {
       for (const timer of timers) window.clearTimeout(timer);
+      timers.clear();
     };
   }, []);
+
+  const later = (fn: () => void, ms: number) => {
+    const timer = window.setTimeout(() => {
+      timersRef.current.delete(timer);
+      fn();
+    }, ms);
+    timersRef.current.add(timer);
+  };
 
   const game = copy.hero.game;
   const lastFeedback =
@@ -61,62 +74,63 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
             ? game.ranks.great
             : game.ranks.master;
 
+  const land = (feedbackIndex: number) => {
+    scoreRef.current += 1;
+    setScore(scoreRef.current);
+    setLastFeedbackIndex(feedbackIndex);
+    setAnnouncement(game.ariaAnnouncement(scoreRef.current, game.hitFeedback[feedbackIndex]));
+  };
+
   const handleToss = () => {
-    const id = nextIdRef.current++;
+    // Explicit read-then-write: React Compiler rewrites `ref.current++` as a pre-increment.
+    const id = nextIdRef.current;
+    nextIdRef.current = id + 1;
     const palette = BAG_PALETTES[(id - 1) % BAG_PALETTES.length];
     const feedbackIndex = (id - 1) % game.hitFeedback.length;
-    const feedback = game.hitFeedback[feedbackIndex];
 
     if (reducedMotion) {
-      const nextScore = score + 1;
-      setScore(nextScore);
-      setLastFeedbackIndex(feedbackIndex);
-      setAnnouncement(game.ariaAnnouncement(nextScore, feedback));
+      land(feedbackIndex);
       return;
     }
 
     setThrowPulse((p) => p + 1);
     setBags((prev) => [...prev.slice(-5), { id, ...palette }]);
 
-    const landTimer = window.setTimeout(() => {
-      setScore((prev) => {
-        const next = prev + 1;
-        setAnnouncement(game.ariaAnnouncement(next, feedback));
-        return next;
-      });
-      setLastFeedbackIndex(feedbackIndex);
-      setCatchPulse((p) => p + 1);
-      setHits((prev) => [...prev.slice(-3), { id, label: feedback }]);
-
-      const clearHitTimer = window.setTimeout(() => {
-        setHits((prev) => prev.filter((item) => item.id !== id));
-      }, 720);
-      timersRef.current.push(clearHitTimer);
+    later(() => {
+      land(feedbackIndex);
+      truckCatchRef.current?.animate(
+        [
+          { transform: 'translate3d(0, 0, 0) scale(1)' },
+          { transform: 'translate3d(0, -5px, 0) scale(1.025, 0.975)', offset: 0.35 },
+          { transform: 'translate3d(0, 1.5px, 0) scale(0.99, 1.015)', offset: 0.7 },
+          { transform: 'translate3d(0, 0, 0) scale(1)' },
+        ],
+        { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+      setHits((prev) => [...prev.slice(-3), { id, feedbackIndex }]);
+      later(() => setHits((prev) => prev.filter((item) => item.id !== id)), 720);
     }, 520);
 
-    const clearBagTimer = window.setTimeout(() => {
-      setBags((prev) => prev.filter((item) => item.id !== id));
-    }, 620);
-
-    timersRef.current.push(landTimer, clearBagTimer);
+    later(() => setBags((prev) => prev.filter((item) => item.id !== id)), 620);
   };
 
   return (
     <div className="zine-card overflow-hidden rounded-3xl">
       {/* Interactive SVG stage */}
+      {/* The scene describes itself once; the toss button below is the single keyboard/AT control. */}
+      <p className="sr-only">{copy.hero.sceneAriaLabel}</p>
       <button
         type="button"
         onClick={handleToss}
-        aria-label={`${copy.hero.sceneAriaLabel}. ${game.tossButton}`}
+        tabIndex={-1}
+        aria-hidden="true"
         className="group relative block w-full cursor-pointer border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-500"
       >
         <svg
           viewBox="0 0 880 390"
           className="block h-auto w-full select-none"
-          role="img"
-          aria-label={copy.hero.sceneAriaLabel}
+          aria-hidden="true"
         >
-          <title>{copy.hero.sceneAriaLabel}</title>
           <defs>
             <linearGradient id="sky-light" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#fde68a" stopOpacity="0.55" />
@@ -304,7 +318,7 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
 
             {/* ================= YELLOW GARBAGE TRUCK (HERO) ================= */}
             <g className="anim-convoy-in">
-              <g key={`catch-${catchPulse}`} className={catchPulse > 0 ? 'anim-truck-catch' : undefined}>
+              <g ref={truckCatchRef} className="anim-truck-catch">
                 <g className="anim-truck-bob">
                   {/* Ground shadow */}
                   <ellipse cx="238" cy="332" rx="126" ry="10" fill="#0f172a" opacity="0.35" />
@@ -673,7 +687,7 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
                     fontSize="12"
                     fontWeight="800"
                   >
-                    +1 {hit.label}
+                    +1 {game.hitFeedback[hit.feedbackIndex]}
                   </text>
                 </g>
               </g>
@@ -694,7 +708,6 @@ export function HeroScene({ copy, reducedMotion }: HeroSceneProps) {
         <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
           <div
             className="zine-pill inline-flex items-center gap-1.5 rounded-full bg-[var(--w-surface)] px-3.5 py-2 text-sm font-bold tabular-nums text-[var(--w-ink)]"
-            aria-hidden="true"
           >
             <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
             <span>{game.scoreLabel(score)}</span>

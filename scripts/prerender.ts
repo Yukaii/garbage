@@ -1,6 +1,7 @@
 import { cityRegistry, type City } from '../src/cities/cityRegistry';
 import type { CollectionSchedule, UnifiedTrashCollectionPoint } from '../src/types';
 import { districtSlugs } from './district-slugs';
+import { COPY, LOCALE_OG, localePath, SUPPORTED_LOCALES } from '../src/welcome/i18n';
 
 const origin = 'https://garbage.yukai.dev';
 const buildDate = new Date().toISOString().slice(0, 10);
@@ -77,6 +78,34 @@ function page(cityId: City, district: string | undefined, body: string): string 
   return `<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${origin}${path}"><link rel="alternate" type="text/plain" href="/llms.txt" title="AI 網站指南"><style>body{font:1rem/1.7 system-ui,sans-serif;color:#17212b;background:#fff;max-width:76rem;margin:auto;padding:1.25rem}a{color:#0756a0}h1{line-height:1.3}nav ul{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding-left:1.25rem}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}caption{text-align:left;font-weight:bold;padding:.75rem 0}th,td{border:1px solid #cbd5e1;padding:.4rem .6rem;text-align:left;vertical-align:top}th{background:#edf2f7}td:nth-child(4){white-space:nowrap}footer{margin-top:2rem}</style><script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script></head><body><header><nav aria-label="麵包屑">${crumbs.map(crumb => `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`).join(' › ')}</nav></header><main><h1>${escapeHtml(place)}垃圾車時間表</h1><p>${escapeHtml(description)}</p><p><a href="${origin}/?q=${encodeURIComponent(district || city)}">開啟互動地圖搜尋${escapeHtml(district || city)}</a></p><p>頁面建置日期：<time datetime="${buildDate}">${buildDate}</time>（非資料更新日期）。時間為台灣時間，依政府開放資料整理；實際清運請以當地清潔隊公告為準。來源未提供星期不代表每日清運。</p>${body}</main><footer><a href="/">互動垃圾車地圖</a> · <a href="/llms.txt">AI 網站指南（llms.txt）</a> · <a href="https://mcp.garbage.yukai.dev/mcp">唯讀 MCP 伺服器</a></footer></body></html>`;
 }
 
+// One copy of the built /welcome/ page per locale, with that locale's <html lang>,
+// title, description, canonical and social-card meta, so hreflang alternates are
+// real self-canonical pages and link previews (LINE, KakaoTalk, X) are localized.
+// The client app reads the locale from the path.
+export function localizeWelcome(html: string, locale: (typeof SUPPORTED_LOCALES)[number]): string {
+  const { title, description } = COPY[locale].meta;
+  const url = `${origin}${localePath(locale)}`;
+  const meta = (attr: string, value: string) =>
+    (out: string) => {
+      const pattern = new RegExp(`(<meta\\s+${attr}\\s+content=")[^"]*(")`);
+      if (!pattern.test(out)) throw new Error(`welcome/index.html is missing ${attr}`);
+      return out.replace(pattern, `$1${escapeHtml(value)}$2`);
+    };
+  const steps = [
+    (out: string) => out.replace(/<html lang="[^"]*">/, `<html lang="${locale}">`),
+    (out: string) => out.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`),
+    (out: string) => out.replace(/<link rel="canonical" href="[^"]*"/, `<link rel="canonical" href="${url}"`),
+    meta('name="description"', description),
+    meta('property="og:title"', title),
+    meta('property="og:description"', description),
+    meta('property="og:url"', url),
+    meta('property="og:locale"', LOCALE_OG[locale]),
+    meta('name="twitter:title"', title),
+    meta('name="twitter:description"', description),
+  ];
+  return steps.reduce((out, step) => step(out), html);
+}
+
 export async function prerender(): Promise<void> {
   if (!await Bun.file('dist/index.html').exists()) throw new Error('Run vite build before prerendering.');
   const urls = ['/', '/welcome/'];
@@ -87,6 +116,8 @@ export async function prerender(): Promise<void> {
     urls.push(path);
     prerenderedPages += 1;
   };
+  const welcome = await Bun.file('dist/welcome/index.html').text();
+  for (const locale of SUPPORTED_LOCALES) await writePage(localePath(locale), localizeWelcome(welcome, locale));
   for (const adapter of cityRegistry.getAllAdapters()) {
     const cityId = adapter.cityId as City;
     const slugs = districtSlugs[cityId];

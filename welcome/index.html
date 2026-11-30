@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1" />
-    <title>追垃圾車攻略｜台灣垃圾車地圖 Welcome</title>
+    <title>追垃圾車攻略｜台灣垃圾車地圖</title>
     <meta
       name="description"
       content="傍晚聽見〈給愛麗絲〉或〈少女的祈禱〉，台灣街頭最道地的日常遊戲開局！用垃圾車地圖快速找到台北、新北、台中、高雄、彰化、雲林的停靠站與到站時間。"
@@ -12,10 +12,10 @@
     <meta name="theme-color" content="#fffbf2" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://garbage.yukai.dev/welcome/" />
-    <link rel="alternate" hreflang="zh-Hant-TW" href="https://garbage.yukai.dev/welcome/" />
-    <link rel="alternate" hreflang="en" href="https://garbage.yukai.dev/welcome/?lang=en" />
-    <link rel="alternate" hreflang="ja" href="https://garbage.yukai.dev/welcome/?lang=ja" />
-    <link rel="alternate" hreflang="ko" href="https://garbage.yukai.dev/welcome/?lang=ko" />
+    <link rel="alternate" hreflang="zh-Hant-TW" href="https://garbage.yukai.dev/welcome/zh-tw/" />
+    <link rel="alternate" hreflang="en" href="https://garbage.yukai.dev/welcome/en/" />
+    <link rel="alternate" hreflang="ja" href="https://garbage.yukai.dev/welcome/ja/" />
+    <link rel="alternate" hreflang="ko" href="https://garbage.yukai.dev/welcome/ko/" />
     <link rel="alternate" hreflang="x-default" href="https://garbage.yukai.dev/welcome/" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable site guide" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -57,7 +57,7 @@
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "追垃圾車攻略｜台灣垃圾車地圖 Welcome",
+        "name": "追垃圾車攻略｜台灣垃圾車地圖",
         "url": "https://garbage.yukai.dev/welcome/",
         "description": "台灣最道地的街頭音樂小遊戲：用垃圾車地圖查詢台北、新北、台中、高雄、彰化、雲林的垃圾車與資源回收車停靠點、路線與到達時間。",
         "inLanguage": ["zh-TW", "en", "ja", "ko"],
@@ -68,15 +68,16 @@
     </script>
   </head>
   <body>
-    <div id="root">
-      <!-- Static Traditional Chinese content for search crawlers and no-JS visitors -->
+    <div id="root"><div lang="zh-TW">
+      <!-- Static Traditional Chinese content for search crawlers and no-JS visitors.
+           Marked lang="zh-TW" because the /welcome/<slug>/ copies reuse it under another <html lang>. -->
       <header style="max-width:64rem;margin:0 auto;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem">
         <a href="/" style="font-weight:900;text-decoration:none;color:inherit">垃圾車地圖</a>
         <nav aria-label="選擇語言">
-          <a href="/welcome/?lang=zh-TW">繁中</a> ·
-          <a href="/welcome/?lang=en">EN</a> ·
-          <a href="/welcome/?lang=ja">日本語</a> ·
-          <a href="/welcome/?lang=ko">한국어</a>
+          <a href="/welcome/zh-tw/" hreflang="zh-Hant-TW">繁中</a> ·
+          <a href="/welcome/en/" hreflang="en">EN</a> ·
+          <a href="/welcome/ja/" hreflang="ja">日本語</a> ·
+          <a href="/welcome/ko/" hreflang="ko">한국어</a>
         </nav>
       </header>
       <main style="max-width:64rem;margin:0 auto;padding:2rem 1.5rem;line-height:1.7">
@@ -120,8 +121,8 @@
         <section>
           <h2>第一次倒垃圾？記住這 5 個小撇步</h2>
           <ol>
-            <li><strong>出門前先把三類分好：</strong>一般垃圾、資源回收（紙類、寶特瓶、金屬等）和廚餘分開打包。</li>
-            <li><strong>雙北記得買政府專用垃圾袋：</strong>台北市與新北市規定一般垃圾必須裝在專用垃圾袋裡（超商、超市都買得到，兩市可通用）；台中、高雄、彰化、雲林使用一般袋即可。</li>
+            <li><strong>出門前先把三類分好：</strong>一般垃圾、資源回收（紙類、寶特瓶、金屬等）和廚餘分開打包；廚餘要倒進廚餘桶，塑膠袋別跟著丟進去。</li>
+            <li><strong>雙北記得買政府專用垃圾袋：</strong>台北市與新北市規定一般垃圾必須裝在專用垃圾袋裡（超商、超市都買得到）；台中、高雄、彰化、雲林使用一般袋即可。</li>
             <li><strong>黃車收垃圾，白綠車收回收：</strong>黃色壓縮車主要收一般垃圾，車尾通常掛有廚餘桶；資源回收車多半緊跟在後面。</li>
             <li><strong>留意停收日：</strong>台北、高雄等多數地區週三與週日停收，新北、台中等地則依各站排程不同。</li>
             <li><strong>提早 5 分鐘到路口等音樂：</strong>路況與清運量會讓實際到站時間微調幾分鐘，提早到場最穩妥。</li>
@@ -134,7 +135,7 @@
         <a href="https://mcp.garbage.yukai.dev/mcp">MCP 伺服器</a> ·
         <a href="https://github.com/Yukaii/garbage">GitHub</a>
       </footer>
-    </div>
+    </div></div>
     <script type="module" src="/src/welcome/main.tsx"></script>
   </body>
 </html>
