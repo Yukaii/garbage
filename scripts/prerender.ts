@@ -79,11 +79,13 @@ function page(cityId: City, district: string | undefined, body: string): string 
 
 export async function prerender(): Promise<void> {
   if (!await Bun.file('dist/index.html').exists()) throw new Error('Run vite build before prerendering.');
-  const urls = ['/'];
+  const urls = ['/', '/welcome/'];
+  let prerenderedPages = 0;
   let totalBytes = 0;
   const writePage = async (path: string, html: string) => {
     totalBytes += await Bun.write(`dist${path}index.html`, html);
     urls.push(path);
+    prerenderedPages += 1;
   };
   for (const adapter of cityRegistry.getAllAdapters()) {
     const cityId = adapter.cityId as City;
@@ -125,7 +127,7 @@ export async function prerender(): Promise<void> {
     console.log(`${cityId}: ${entries.length} districts, ${stops.length} aggregated visits`);
   }
   await Bun.write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(path => `<url><loc>${origin}${path}</loc><lastmod>${buildDate}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-  console.log(`Prerendered ${urls.length - 1} pages (${(totalBytes / 1024 / 1024).toFixed(2)} MiB HTML); sitemap contains ${urls.length} URLs.`);
+  console.log(`Prerendered ${prerenderedPages} pages (${(totalBytes / 1024 / 1024).toFixed(2)} MiB HTML); sitemap contains ${urls.length} URLs.`);
 }
 
 if (import.meta.main) await prerender();

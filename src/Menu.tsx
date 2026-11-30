@@ -1,4 +1,4 @@
-import { Moon, Sun, Info, Coffee } from 'lucide-react';
+import { Moon, Sun, Info, Coffee, Sparkles } from 'lucide-react';
 
 // lucide-react 1.0 removed brand icons; this is GitHub's mark from Octicons (MIT)
 function GitHubMark({ className }: { className?: string }) {
@@ -79,6 +79,15 @@ export function Menu({
           <Info className="h-4 w-4 text-neutral-500 dark:text-neutral-400" />
           關於本站
         </button>
+
+        <a
+          href="/welcome/"
+          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+          onClick={onClose}
+        >
+          <Sparkles className="h-4 w-4 text-neutral-500 dark:text-neutral-400" aria-hidden="true" />
+          認識台灣垃圾車
+        </a>
 
         <div className="my-1.5 h-px bg-neutral-200/80 dark:bg-neutral-800" />
 

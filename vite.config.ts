@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin, type PluginOption } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
@@ -95,9 +96,12 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Static schedules must remain normal HTML navigations after the PWA
-        // takes control, rather than receiving the interactive map app shell.
-        navigateFallbackDenylist: [/^\/(?:taipei|new-taipei|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/],
+        // Static schedules and the /welcome/ landing page must remain normal HTML
+        // navigations after the PWA takes control, rather than receiving the map shell.
+        navigateFallbackDenylist: [
+          /^\/welcome(?:\/|$)/,
+          /^\/(?:taipei|new-taipei|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
+        ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
         cleanupOutdatedCaches: true,
@@ -146,5 +150,13 @@ export default defineConfig({
       }
     })
   ],
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('index.html', import.meta.url)),
+        welcome: fileURLToPath(new URL('welcome/index.html', import.meta.url)),
+      },
+    },
+  },
   base: '/',
 })
