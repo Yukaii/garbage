@@ -221,8 +221,8 @@ export default function RouteSelector({
   // Mobile Bottom Sheet
   const renderMobileBottomSheet = () => (
     <div className="md:hidden">
-      {/* Trigger Button */}
-      {!isMobileOpen && (
+      {/* Trigger Button (the route view has its own stop sheet there) */}
+      {!isMobileOpen && !selectedRoute && (
         <button
           type="button"
           onClick={() => setIsMobileOpen(true)}

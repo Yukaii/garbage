@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { type CSSProperties, useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import MapLibre, { Source, Layer, Popup, NavigationControl, Marker } from 'react-map-gl/maplibre';
 import type { MapRef, LayerProps, StyleSpecification } from 'react-map-gl/maplibre';
 import type { CollectionType, UnifiedTrashCollectionPoint } from './types';
@@ -12,9 +12,11 @@ import {
 } from './api';
 import { useRouteGeometry } from './hooks/useRouteGeometry';
 import type { TaipeiClock } from './utils/taipeiTime';
-import { COLLECTION_TYPE_LABELS, typesOn } from './cities/schedule';
+import { COLLECTION_TYPE_LABELS, nextServiceDay, typesOn } from './cities/schedule';
+import { weekdayLabel } from './utils/taipeiTime';
 import { Navigation, Route, X, Star, Share2, ChevronRight } from 'lucide-react';
 import RouteSelector from './RouteSelector';
+import RouteTimeline, { isStopPassed, truckSummary } from './RouteTimeline';
 import { STATUS_COLORS, StatusLabel, StopHeadline } from './StopStatus';
 import { sharePoint, getPointIdFromUrl, clearPointFromUrl } from './utils/share';
 import { setWorkerUrl } from 'maplibre-gl';
@@ -137,11 +139,13 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       zoom: isDesktop ? MIN_LABEL_ZOOM_DESKTOP : MIN_LABEL_ZOOM_MOBILE,
       duration,
       essential: true,
+      // Mobile route view: drop the stop lower so its card fits between the route header and the stop sheet
+      offset: selectedRoute && !isDesktop ? [0, 80] : [0, 0],
     });
     setTimeout(() => setPopupInfo(point), duration + 100);
     // The starred list covers the map on mobile
     if (!isDesktop && onCloseStarredList) onCloseStarredList();
-  }, [isDesktop, onCloseStarredList]);
+  }, [isDesktop, onCloseStarredList, selectedRoute]);
 
   // Handle shared point from URL
   useEffect(() => {
@@ -193,15 +197,26 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     return points.filter(point => `${point.source}-${point.route}` === selectedRoute);
   }, [points, selectedRoute]);
 
+  // The selected route's stops in driving order, and where the truck is by the timetable
+  const routeStops = useMemo(
+    () => (selectedRoute ? [...filteredPoints].sort(compareRouteOrder) : []),
+    [selectedRoute, filteredPoints],
+  );
+  // No truck on days the route isn't collected (e.g. Taipei's Wednesdays)
+  const isRouteOffToday = routeStops.length > 0 && routeStops.every(stop => getPointStatus(stop, clock) === 'off');
+  const routeTruck = isRouteOffToday ? null : truckStop(routeStops, currentTimeMinutes);
+  const routeOffDayText = (() => {
+    if (!isRouteOffToday) return undefined;
+    const nextDay = nextServiceDay(routeStops[0].schedule, clock.weekday);
+    return nextDay ? `今日停收 · 下次${weekdayLabel(nextDay)}` : '今日停收';
+  })();
+  const [sheetHeight, setSheetHeight] = useState(0);
+
   // Calculate truck position for selected route
   const truckPosition = useMemo(() => {
-    if (!selectedRoute || filteredPoints.length === 0) return null;
-
-    // Sort filtered points
-    const sortedPoints = [...filteredPoints].sort(compareRouteOrder);
-
-    return interpolateTruckPosition(sortedPoints, currentTimeMinutes);
-  }, [selectedRoute, filteredPoints, currentTimeMinutes]);
+    if (routeStops.length === 0 || isRouteOffToday) return null;
+    return interpolateTruckPosition(routeStops, currentTimeMinutes);
+  }, [routeStops, isRouteOffToday, currentTimeMinutes]);
 
   // Road-following geometry for the selected route (null → straight-line fallback below)
   const routeGeometry = useRouteGeometry(filteredPoints, !!selectedRoute);
@@ -234,12 +249,13 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
           [bounds.maxLng, bounds.maxLat],
         ],
         {
-          padding: 50,
+          // Keep stops clear of the route panel (desktop) or header card and stop sheet (mobile)
+          padding: isDesktop ? { top: 60, bottom: 60, left: 400, right: 70 } : { top: 130, bottom: 230, left: 40, right: 40 },
           duration: 800,
         }
       );
     }
-  }, [selectedRoute, filteredPoints]);
+  }, [selectedRoute, filteredPoints, isDesktop]);
 
   // Convert points to GeoJSON with time status (memoized to prevent unnecessary re-renders)
   const geojson = useMemo(() => ({
@@ -303,13 +319,9 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     };
   }, [selectedRoute, filteredPoints, routeGeometry]);
 
-  // Filter points to only those visible in viewport (for label rendering)
-  // Show labels at high zoom OR when route is selected
+  // Points in the viewport that get a time label at close zoom (the route view numbers its stops instead)
   const visiblePoints = useMemo(() => {
-    // If route is selected, show all labels for that route
-    if (selectedRoute && filteredPoints.length > 0) {
-      return filteredPoints;
-    }
+    if (selectedRoute) return [];
 
     // Determine minimum zoom based on device type
     const minZoom = isDesktop ? MIN_LABEL_ZOOM_DESKTOP : MIN_LABEL_ZOOM_MOBILE;
@@ -610,7 +622,10 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   };
 
   return (
-    <div className='absolute h-full w-full'>
+    <div
+      className="absolute h-full w-full"
+      style={sheetHeight > 0 ? ({ '--route-sheet-height': `${sheetHeight}px` } as CSSProperties) : undefined}
+    >
       <MapLibre
         ref={mapRef}
         initialViewState={getInitialViewState()}
@@ -675,6 +690,50 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
           />
         </Source>
       )}
+
+      {/* Route view: numbered stops in driving order instead of time labels, so they don't pile up */}
+      {selectedRoute &&
+        routeStops.map((point, index) => {
+          // Grey out stops the truck has left, and every stop on a day the route is off
+          const passed = isRouteOffToday || isStopPassed(index, routeTruck);
+          const isTruckHere = routeTruck?.status === 'active' && routeTruck.atStop && routeTruck.index === index;
+          const isNext = routeTruck?.status === 'active' && !routeTruck.atStop && routeTruck.index === index;
+          const isStarred = starredPointIds.includes(point.id);
+          return (
+            <Marker
+              key={point.id}
+              longitude={parseFloat(point.longitude)}
+              latitude={parseFloat(point.latitude)}
+              anchor="center"
+              style={{ zIndex: isNext || isTruckHere ? 3 : passed ? 1 : 2 }}
+            >
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  setPopupInfo(point);
+                }}
+                aria-label={`第 ${index + 1} 站 ${point.village} ${formatTime(point.arrivalTime)}`}
+                className={`flex cursor-pointer items-center justify-center rounded-full font-bold tabular-nums shadow-md ${
+                  isNext || isTruckHere ? 'h-7 w-7 text-xs' : 'h-[22px] w-[22px] text-[10px]'
+                } ${
+                  isTruckHere
+                    ? 'bg-green-600 text-white'
+                    : isNext
+                      ? 'bg-amber-500 text-neutral-950'
+                      : passed
+                        ? 'bg-neutral-300 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-400'
+                        : 'bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100'
+                }`}
+                style={{
+                  border: isStarred ? '3px solid #f59e0b' : passed ? '1.5px solid rgba(0,0,0,0.15)' : '1.5px solid #0ea5e9',
+                }}
+              >
+                {index + 1}
+              </button>
+            </Marker>
+          );
+        })}
 
       {/* Custom label markers for high zoom levels - only render visible points */}
       {visiblePoints.map((point) => {
@@ -909,9 +968,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                 ? 'bg-neutral-500'
                 : 'bg-neutral-600'
             }`}>
-              {truckPosition.status === 'active' && `🚛 行駛中 ${Math.round(truckPosition.progress * 100)}%`}
-              {truckPosition.status === 'before' && '⏰ 尚未出發'}
-              {truckPosition.status === 'after' && `✓ 已完成 (${filteredPoints.length} 站)`}
+              {routeTruck && truckSummary(routeStops, routeTruck, currentTimeMinutes)}
             </div>
           </div>
         </Marker>
@@ -940,31 +997,19 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       <NavigationControl position="top-right" />
     </MapLibre>
 
-    {/* Route Name Label - Top Center */}
-    {selectedRoute && filteredPoints.length > 0 && (
-      <div className="absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-neutral-200 bg-white/95 px-3.5 py-2 shadow-lg backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-900/95">
-        <Route className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-        <div className="flex items-center gap-3">
-          <div>
-            <div className="text-sm leading-tight font-semibold text-neutral-900 dark:text-neutral-100">
-              {filteredPoints[0].route}
-            </div>
-            <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-              {filteredPoints[0].district} • {filteredPoints.length} 站
-            </div>
-          </div>
-          {onRouteSelect && (
-            <button
-              type="button"
-              onClick={() => onRouteSelect(null)}
-              className="ml-1 flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
-              aria-label="取消選取路線"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </div>
+    {/* Route view: header, truck status and stop timeline */}
+    {selectedRoute && routeStops.length > 0 && onRouteSelect && (
+      <RouteTimeline
+        stops={routeStops}
+        truck={routeTruck}
+        offDayText={routeOffDayText}
+        currentMinutes={currentTimeMinutes}
+        starredPointIds={starredPointIds}
+        isDesktop={isDesktop}
+        onClose={() => onRouteSelect(null)}
+        onStopClick={point => flyToPoint(point)}
+        onSheetHeightChange={setSheetHeight}
+      />
     )}
 
     {/* Route Selector */}
