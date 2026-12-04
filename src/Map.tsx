@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import MapLibre, { Source, Layer, Popup, NavigationControl, Marker } from 'react-map-gl/maplibre';
 import type { MapRef, LayerProps, StyleSpecification } from 'react-map-gl/maplibre';
-import type { UnifiedTrashCollectionPoint } from './types';
+import type { CollectionType, UnifiedTrashCollectionPoint } from './types';
 import {
   formatTime,
   getPointStatus,
   type PointStatus,
   getTimeDifferenceInMinutes,
-  formatTimeDifference,
   interpolateTruckPosition,
   compareRouteOrder,
 } from './api';
@@ -73,6 +72,36 @@ const STATUS_TEXT: Record<PointStatus, string> = {
   past: '已結束',
   off: '今日停收',
 };
+
+const TYPE_CHIP_CLASSES: Record<CollectionType, string> = {
+  garbage: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200',
+  recycling: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
+  foodscraps: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+};
+
+/** Big-number countdown for the popup header: "2 小時 17 分", units set smaller than the digits. */
+function Countdown({ minutes, suffix }: { minutes: number; suffix: string }) {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const unit = 'ml-0.5 mr-1.5 text-sm font-semibold';
+  return (
+    <span>
+      {hours > 0 && (
+        <>
+          {hours}
+          <span className={unit}>小時</span>
+        </>
+      )}
+      {(mins > 0 || hours === 0) && (
+        <>
+          {mins}
+          <span className={unit}>分</span>
+        </>
+      )}
+      <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{suffix}</span>
+    </span>
+  );
+}
 
 // Minimum zoom level required to show time labels
 const MIN_LABEL_ZOOM_DESKTOP = 16.5;
@@ -723,105 +752,130 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         const statusColor = STATUS_COLORS[timeStatus];
         const statusText = STATUS_TEXT[timeStatus];
         const todaysTypes = typesOn(popupInfo.schedule, clock.weekday);
-        const nextDay = timeStatus === 'off' ? nextServiceDay(popupInfo.schedule, clock.weekday) : null;
+        const nextDay = timeStatus === 'off' || timeStatus === 'past' ? nextServiceDay(popupInfo.schedule, clock.weekday) : null;
         const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${popupInfo.latitude},${popupInfo.longitude}`;
         const isPointStarred = starredPointIds.includes(popupInfo.id);
+        const departureDiff = getTimeDifferenceInMinutes(popupInfo.departureTime, currentTimeMinutes);
+        const arrival = formatTime(popupInfo.arrivalTime);
+        const departure = formatTime(popupInfo.departureTime);
 
         return (
           <Popup
             longitude={parseFloat(popupInfo.longitude)}
             latitude={parseFloat(popupInfo.latitude)}
             anchor="bottom"
+            maxWidth="none"
+            focusAfterOpen={false}
             onClose={() => setPopupInfo(null)}
             closeButton={true}
             closeOnClick={false}
           >
-            <div className="min-w-[240px] p-3.5 text-neutral-900 dark:text-neutral-100">
-              <div className="mb-2.5 flex items-start justify-between gap-2 border-b border-neutral-200/80 pb-2.5 pr-7 dark:border-neutral-800">
-                <h3 className="m-0 flex-1 text-sm leading-snug font-semibold text-neutral-900 dark:text-neutral-100">
-                  {popupInfo.district} - {popupInfo.village}
-                </h3>
-                <span
-                  className="mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap"
-                  style={{
-                    color: statusColor,
-                    backgroundColor: `${statusColor}20`,
-                  }}
-                >
-                  {statusText}
-                </span>
-              </div>
+            <div className="w-[272px] max-w-[calc(100vw-48px)] overflow-hidden rounded-xl text-neutral-900 dark:text-neutral-100">
+              {/* Hero: status-tinted header led by the thing people check first, how long until the truck */}
+              <div
+                className="border-b px-4 pt-3.5 pb-3"
+                style={{
+                  backgroundImage: `linear-gradient(135deg, ${statusColor}38, ${statusColor}0d)`,
+                  borderColor: `${statusColor}40`,
+                }}
+              >
+                <div className="flex items-center gap-1.5 pr-7 text-[11px] font-semibold" style={{ color: statusColor }}>
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    {timeStatus === 'active' && (
+                      <span
+                        className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 motion-reduce:animate-none"
+                        style={{ backgroundColor: statusColor }}
+                      />
+                    )}
+                    <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: statusColor }} />
+                  </span>
+                  <span>{statusText}</span>
+                </div>
 
-              <div className="space-y-1.5 text-xs text-neutral-600 dark:text-neutral-300">
-                <p className="m-0">
-                  <strong className="font-semibold text-neutral-900 dark:text-neutral-100">地點：</strong>
-                  {popupInfo.location}
-                </p>
-                <p className="m-0">
-                  <strong className="font-semibold text-neutral-900 dark:text-neutral-100">路線：</strong>
-                  {popupInfo.route}
-                </p>
-                <p className="m-0">
-                  <strong className="font-semibold text-neutral-900 dark:text-neutral-100">抵達：</strong>
-                  <span className="tabular-nums">{formatTime(popupInfo.arrivalTime)}</span>
-                  {timeStatus === 'upcoming' && (
-                    <span className="ml-1.5 text-[11px] font-medium" style={{ color: statusColor }}>
-                      ({formatTimeDifference(timeDiff)})
+                <div className="mt-1 text-[28px] leading-none font-bold tracking-tight tabular-nums">
+                  {timeStatus === 'upcoming' && <Countdown minutes={timeDiff} suffix="後抵達" />}
+                  {timeStatus === 'active' &&
+                    (departureDiff > 0 ? <Countdown minutes={departureDiff} suffix="後離開" /> : <span className="text-xl">即將離開</span>)}
+                  {(timeStatus === 'past' || timeStatus === 'off') && (
+                    <span className="text-xl text-neutral-600 dark:text-neutral-300">
+                      {nextDay ? (
+                        <>
+                          下次 {weekdayLabel(nextDay)} <span className="tabular-nums">{arrival}</span>
+                        </>
+                      ) : timeStatus === 'past' ? (
+                        '今日已離開'
+                      ) : (
+                        '今日不收運'
+                      )}
                     </span>
                   )}
-                </p>
-                <p className="m-0">
-                  <strong className="font-semibold text-neutral-900 dark:text-neutral-100">離開：</strong>
-                  <span className="tabular-nums">{formatTime(popupInfo.departureTime)}</span>
-                </p>
-                {(todaysTypes.length > 0 || nextDay) && (
-                  <p className="m-0">
-                    <strong className="font-semibold text-neutral-900 dark:text-neutral-100">今日：</strong>
-                    {todaysTypes.length > 0
-                      ? todaysTypes.map(type => COLLECTION_TYPE_LABELS[type]).join('、')
-                      : `停收，下次收運${weekdayLabel(nextDay!)}`}
-                  </p>
-                )}
+                </div>
+
+                <div className="mt-1.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-400">
+                  {arrival} 抵達 · {departure} 離開
+                </div>
               </div>
 
-              {/* Action buttons row */}
-              <div className="mt-3 flex items-center gap-2">
-                {/* Navigation button */}
-                <a
-                  href={googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100/80 px-3 text-xs font-medium text-neutral-800 no-underline transition-colors hover:border-neutral-300 hover:bg-neutral-200/70 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:border-neutral-700 dark:hover:bg-neutral-700"
-                >
-                  <Navigation className="h-3.5 w-3.5" />
-                  <span>導航</span>
-                </a>
-                {/* Star button */}
-                {onToggleStar && (
+              <div className="px-4 pt-3 pb-4">
+                <h3 className="m-0 text-[15px] leading-snug font-semibold text-neutral-900 dark:text-neutral-50">
+                  {popupInfo.district} {popupInfo.village}
+                </h3>
+                <p className="m-0 mt-0.5 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                  <span className="inline-flex items-center gap-1 font-medium text-neutral-700 dark:text-neutral-300">
+                    <Route className="h-3 w-3" aria-hidden="true" />
+                    {popupInfo.route}
+                  </span>
+                  <span aria-hidden="true"> · </span>
+                  {popupInfo.location}
+                </p>
+
+                {todaysTypes.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {todaysTypes.map(type => (
+                      <span key={type} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${TYPE_CHIP_CLASSES[type]}`}>
+                        {COLLECTION_TYPE_LABELS[type]}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Action buttons row */}
+                <div className="mt-3.5 flex items-center gap-2">
+                  <a
+                    href={googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3 text-xs font-semibold text-white no-underline transition-colors outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white dark:focus-visible:ring-neutral-500 dark:focus-visible:ring-offset-neutral-900"
+                  >
+                    <Navigation className="h-3.5 w-3.5" />
+                    <span>導航</span>
+                  </a>
+                  {onToggleStar && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleStar(popupInfo.id)}
+                      className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+                        isPointStarred
+                          ? 'border-amber-500 bg-amber-500 text-white hover:bg-amber-600'
+                          : 'border-neutral-200 bg-transparent text-neutral-600 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-600 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-amber-500/60 dark:hover:bg-amber-950/40 dark:hover:text-amber-400'
+                      }`}
+                      title={isPointStarred ? '取消收藏' : '收藏此站點'}
+                      aria-label={isPointStarred ? '取消收藏' : '收藏此站點'}
+                      aria-pressed={isPointStarred}
+                    >
+                      <Star className="h-4 w-4" fill={isPointStarred ? 'currentColor' : 'none'} />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => onToggleStar(popupInfo.id)}
-                    className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
-                      isPointStarred
-                        ? 'border-amber-500 bg-amber-500 text-white hover:bg-amber-600'
-                        : 'border-neutral-200 bg-neutral-100/80 text-neutral-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-600 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-amber-500/60 dark:hover:bg-amber-950/40 dark:hover:text-amber-400'
-                    }`}
-                    title={isPointStarred ? '取消收藏' : '收藏此站點'}
-                    aria-label={isPointStarred ? '取消收藏' : '收藏此站點'}
+                    onClick={() => handleShare(popupInfo)}
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 bg-transparent text-neutral-600 transition-colors outline-none hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
+                    title="分享此站點"
+                    aria-label="分享此站點"
                   >
-                    <Star className="h-3.5 w-3.5" fill={isPointStarred ? 'currentColor' : 'none'} />
+                    <Share2 className="h-4 w-4" />
                   </button>
-                )}
-                {/* Share button */}
-                <button
-                  type="button"
-                  onClick={() => handleShare(popupInfo)}
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 bg-neutral-100/80 text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-200/70 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-neutral-700 dark:hover:bg-neutral-700"
-                  title="分享此站點"
-                  aria-label="分享此站點"
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                </button>
+                </div>
               </div>
             </div>
           </Popup>
