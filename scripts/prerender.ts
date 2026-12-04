@@ -55,12 +55,25 @@ function table(points: UnifiedTrashCollectionPoint[], caption: string): string {
   return `<div class="table-scroll" role="region" aria-label="停靠點時間表" tabindex="0"><table><caption>${escapeHtml(caption)}</caption><thead><tr><th scope="col">路線／車次</th><th scope="col">里別</th><th scope="col">停靠地點</th><th scope="col">抵達時間</th><th scope="col">清運星期</th></tr></thead><tbody>${points.map(point => `<tr><td>${escapeHtml([point.team, point.route, point.carSeq === point.route ? '' : point.carSeq].filter(Boolean).join(' / '))}</td><td>${escapeHtml(point.village || '未提供')}</td><td>${escapeHtml(point.location)}</td><td>${escapeHtml(time(point.arrivalTime))}</td><td>${escapeHtml(formatSchedule(point))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-function page(cityId: City, district: string | undefined, body: string): string {
+// City indexes rank for broad queries ("新北垃圾車") but drew ~2% CTR with the
+// district-page title, which repeated the city name; they now say what the page
+// offers (pick a district) and name the districts with the most stops.
+export function cityMeta(city: string, districts: [name: string, stops: number][]): { title: string; description: string } {
+  const top = [...districts].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name]) => name);
+  // Counties (彰化縣, 雲林縣) are divided into townships, not 區.
+  const unit = city.endsWith('縣') ? '鄉鎮市' : '區';
+  return {
+    title: `${city}垃圾車時間表｜${districts.length} ${unit}停靠點、路線與時間查詢`,
+    description: `依${city.endsWith('縣') ? '鄉鎮市' : '行政區'}查詢${city}垃圾車與資源回收車時間表：${top.join('、')}等 ${districts.length} ${unit}的停靠地點、路線、里別與抵達時間。也可開啟互動地圖找附近站點。`,
+  };
+}
+
+function page(cityId: City, district: string | undefined, body: string, meta?: { title: string; description: string }): string {
   const city = cityRegistry.getAdapter(cityId).displayName;
   const place = district ? `${city}${district}` : city;
   const path = `/${cityId}/${district ? `${districtSlugs[cityId][district]}/` : ''}`;
-  const title = `${district || city}垃圾車時間表｜${city}垃圾車與資源回收車停靠點`;
-  const description = `查詢${place}垃圾車與資源回收車停靠點、路線、里別、抵達時間及來源提供的清運星期。免 JavaScript 瀏覽時間表，也可開啟互動地圖搜尋附近站點。`;
+  const title = meta?.title ?? `${district || city}垃圾車時間表｜${city}垃圾車與資源回收車停靠點`;
+  const description = meta?.description ?? `查詢${place}垃圾車與資源回收車停靠點、路線、里別、抵達時間及來源提供的清運星期。免 JavaScript 瀏覽時間表，也可開啟互動地圖搜尋附近站點。`;
   const crumbs = [{ name: '垃圾車地圖', path: '/' }, { name: city, path: `/${cityId}/` },
     ...(district ? [{ name: district, path }] : [])];
   const jsonLd = {
@@ -154,7 +167,8 @@ export async function prerender(): Promise<void> {
     // on district pages, avoiding a second city-wide copy of every stop.
     const preview = entries.map(([district, points]) => ({ ...points[0], location: `${district}：${points[0].location}` }));
     await writePage(`/${cityId}/`, page(cityId, undefined,
-      `<p>收錄 ${entries.length} 個行政區、${stops.length} 筆停靠時段。以下僅列出來源有資料的行政區。</p><nav aria-label="行政區時間表"><ul>${links}</ul></nav>${table(preview, '各行政區停靠點預覽（每區一筆，完整時間表請點選行政區）')}`));
+      `<p>收錄 ${entries.length} 個行政區、${stops.length} 筆停靠時段。以下僅列出來源有資料的行政區。</p><nav aria-label="行政區時間表"><ul>${links}</ul></nav>${table(preview, '各行政區停靠點預覽（每區一筆，完整時間表請點選行政區）')}`,
+      cityMeta(adapter.displayName, entries.map(([district, points]) => [district, points.length]))));
     console.log(`${cityId}: ${entries.length} districts, ${stops.length} aggregated visits`);
   }
   await Bun.write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(path => `<url><loc>${origin}${path}</loc><lastmod>${buildDate}</lastmod></url>`).join('\n')}\n</urlset>\n`);
