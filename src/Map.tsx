@@ -19,6 +19,7 @@ import { useI18n } from './i18n';
 import { localizeMapLabels } from './utils/mapLabels';
 import { Navigation, Route, X, Star, Share2, ChevronRight } from 'lucide-react';
 import RouteSelector from './RouteSelector';
+import { applyMapPalette, MAP_PALETTE } from './utils/mapPalette';
 import RouteTimeline, { isStopPassed, truckSummary } from './RouteTimeline';
 import { STATUS_COLORS, StatusLabel, StopHeadline } from './StopStatus';
 import { sharePoint, getPointIdFromUrl, clearPointFromUrl } from './utils/share';
@@ -179,6 +180,19 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       map.off('style.load', apply);
     };
   }, [isMapReady, locale]);
+
+  // Tint the street map so the app's neutral panels stand apart from it (see utils/mapPalette.ts).
+  // Re-applied whenever the style reloads: dark/light switch, satellite and back.
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!map || !isMapReady) return;
+    const apply = () => applyMapPalette(map, darkMode ? MAP_PALETTE.dark : MAP_PALETTE.light);
+    if (map.isStyleLoaded()) apply();
+    map.on('style.load', apply);
+    return () => {
+      map.off('style.load', apply);
+    };
+  }, [isMapReady, darkMode]);
 
   // Auto-hide share toast
   useEffect(() => {
