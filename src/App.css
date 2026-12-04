@@ -61,6 +61,11 @@
 }
 
 /* MapLibre popup customization */
+/* Above the route view's numbered stop markers */
+.maplibregl-popup {
+  z-index: 10;
+}
+
 .maplibregl-popup-content {
   border-radius: 0.75rem;
   box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
@@ -189,15 +194,15 @@
   filter: invert(1) brightness(1.1);
 }
 
-/* Fix for iOS safe area - bottom-right controls */
+/* Fix for iOS safe area - bottom-right controls (lifted above the mobile route view's stop sheet) */
 .maplibregl-ctrl-bottom-right {
-  bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  bottom: calc(var(--route-sheet-height, 0px) + max(12px, env(safe-area-inset-bottom))) !important;
   right: max(12px, env(safe-area-inset-right)) !important;
 }
 
-/* Fix for iOS safe area - bottom-left controls */
+/* Fix for iOS safe area - bottom-left controls (lifted above the mobile route view's stop sheet) */
 .maplibregl-ctrl-bottom-left {
-  bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  bottom: calc(var(--route-sheet-height, 0px) + max(12px, env(safe-area-inset-bottom))) !important;
   left: max(12px, env(safe-area-inset-left)) !important;
 }
 
