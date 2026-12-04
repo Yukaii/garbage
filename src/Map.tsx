@@ -16,6 +16,9 @@ import { positionOnRoute, snapStopsToLine, type StopSnap } from './utils/routeLi
 import type { TaipeiClock } from './utils/taipeiTime';
 import { nextServiceDay, typesOn } from './cities/schedule';
 import { useI18n } from './i18n';
+import type { City } from './cities/cityRegistry';
+import { useStopText } from './i18n/stopTranslations';
+import { StopTextLine } from './StopTextLine';
 import { localizeMapLabels } from './utils/mapLabels';
 import { Navigation, Route, X, Star, Share2, ChevronRight } from 'lucide-react';
 import RouteSelector from './RouteSelector';
@@ -79,6 +82,9 @@ const MIN_LABEL_ZOOM_MOBILE = 17;
 export default function MapComponent({ points, darkMode, onMapLoaded, selectedRoute, onRouteSelect, onViewportChange, clock, starredPointIds = [], onToggleStar, isStarredListOpen = false, onCloseStarredList, allPoints = [] }: MapComponentProps) {
   const isDesktop = useIsDesktop();
   const { t, locale } = useI18n();
+  // Stop data in the visitor's language: English (en/ko) or Japanese kanji forms (ja)
+  const stopCities = useMemo(() => [...new Set(points.map(point => point.source as City))], [points]);
+  const stopText = useStopText(stopCities, locale);
   const mapRef = useRef<MapRef>(null);
   const [popupInfo, setPopupInfo] = useState<UnifiedTrashCollectionPoint | null>(null);
   const [mapStyleType, setMapStyleType] = useState<MapStyleType>('street');
@@ -881,17 +887,25 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
               </div>
 
               <div className="px-4 pt-3 pb-4">
-                <h3 className="m-0 text-[15px] leading-snug font-semibold text-neutral-900 dark:text-neutral-50">
-                  {popupInfo.district} {popupInfo.village}
-                </h3>
-                <p className="m-0 mt-0.5 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">{popupInfo.location}</p>
+                <StopTextLine
+                  as="h3"
+                  value={stopText.title(popupInfo)}
+                  className="m-0 text-[15px] leading-snug font-semibold text-neutral-900 dark:text-neutral-50"
+                  originalClassName="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400"
+                />
+                <StopTextLine
+                  as="p"
+                  value={stopText.field(popupInfo, 'locations', popupInfo.location)}
+                  className="m-0 mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300"
+                  originalClassName="text-[11px] text-neutral-500 dark:text-neutral-400"
+                />
 
                 {(() => {
                   const label = (
                     <>
                       <span className="flex min-w-0 items-center gap-1.5">
                         <Route className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-                        <span className="min-w-0 truncate font-semibold text-neutral-900 dark:text-neutral-100">{popupInfo.route}</span>
+                        <span className="min-w-0 truncate font-semibold text-neutral-900 dark:text-neutral-100">{stopText.field(popupInfo, 'routes', popupInfo.route).text}</span>
                         {route.index >= 0 && (
                           <span className="shrink-0 text-neutral-500 tabular-nums dark:text-neutral-400">
                             · {t.stop.position(route.index + 1, route.stops.length)}
@@ -1011,7 +1025,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
             {/* Where it's headed, same wording as the route header */}
             <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-lg bg-green-600 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow-md">
-              {routeTruck && truckSummary(routeStops, routeTruck, currentTimeMinutes, t)}
+              {routeTruck && truckSummary(routeStops, routeTruck, currentTimeMinutes, t, point => stopText.name(point).text)}
             </div>
           </div>
         </Marker>
@@ -1136,9 +1150,9 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                     </div>
                     <div className="mt-1 flex items-baseline justify-between gap-2">
                       <span className="min-w-0 truncate text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                        {point.village || point.district}
+                        {stopText.name(point).text}
                         {point.village && (
-                          <span className="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">{point.district}</span>
+                          <span className="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">{stopText.field(point, 'districts', point.district).text}</span>
                         )}
                       </span>
                       <span className="shrink-0 text-neutral-900 dark:text-neutral-100">
@@ -1146,7 +1160,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                       </span>
                     </div>
                     <p className="m-0 mt-0.5 truncate text-[11px] text-neutral-500 dark:text-neutral-400">
-                      {point.route} · {point.location}
+                      {stopText.field(point, 'routes', point.route).text} · {stopText.field(point, 'locations', point.location).text}
                     </p>
                     {showTruck && (
                       <>

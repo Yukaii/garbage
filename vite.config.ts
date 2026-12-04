@@ -158,6 +158,16 @@ export default defineConfig({
             }
           },
           {
+            // English stop names (/i18n/<city>.json, en/ko only), rebuilt with the data weekly
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/i18n/'),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'stop-translations',
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Route geometry, manifests and metadata are served same-origin under /routes/ and
             // rebuilt weekly: show the cached copy instantly, refresh in the background.
             // Kept in its own cache so it can't evict city data.

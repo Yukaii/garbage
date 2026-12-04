@@ -13,6 +13,7 @@ import {
 import { servesOn } from './cities/schedule';
 import { taipeiClock, type TaipeiClock } from './utils/taipeiTime';
 import { cityRegistry } from './cities/cityRegistry';
+import { searchableStopText, useStopText } from './i18n/stopTranslations';
 import type { UnifiedTrashCollectionPoint } from './types';
 import './App.css';
 import AboutModal from './AboutModal';
@@ -152,6 +153,9 @@ function App() {
     return result;
   }, [viewportBounds, currentZoom, selectedCity]);
 
+  // English stop names also make search work in English (Tianmu finds 天母), and Japanese kanji forms in Japanese
+  const stopText = useStopText(citiesToLoad, locale);
+
   // Check if user is viewing an unsupported area
   const isViewingUnsupportedArea = useMemo(() => {
     // Only show unsupported feedback when zoomed in enough but no cities in viewport
@@ -207,16 +211,13 @@ function App() {
       filtered = filtered.filter(point => starred.has(point.id));
     }
     if (searchTerm) {
-      const search = searchTerm.toLowerCase();
-      filtered = filtered.filter((point) =>
-        point.district.toLowerCase().includes(search) ||
-        point.village.toLowerCase().includes(search) ||
-        point.location.toLowerCase().includes(search) ||
-        point.route.toLowerCase().includes(search)
+      const search = searchTerm.trim().toLowerCase();
+      filtered = filtered.filter(point =>
+        searchableStopText(point, stopText.translations[point.source as City]).includes(search),
       );
     }
     return filtered;
-  }, [points, showStarredOnly, starredPointIds, searchTerm]);
+  }, [points, showStarredOnly, starredPointIds, searchTerm, stopText.translations]);
 
   const filteredPoints = useMemo(() => {
     if (timeFilterMode === 'all') return searchedPoints;
