@@ -39,10 +39,15 @@ export function useRouteGeometry(routePoints: UnifiedTrashCollectionPoint[], ena
       const cityMetadata = (await loadRouteMetadata())?.[source];
       if (!cityMetadata) return;
 
-      const routeIds = seqs.map(carSeq => cityMetadata[`${route}|${carSeq}`]).filter((id): id is string => !!id);
-      const geometries = await Promise.all(routeIds.map(id => fetchRouteGeometry(source, id)));
+      const lines = seqs
+        .map(carSeq => ({ carSeq, id: cityMetadata[`${route}|${carSeq}`] }))
+        .filter((line): line is { carSeq: string; id: string } => !!line.id);
+      const geometries = await Promise.all(lines.map(line => fetchRouteGeometry(source, line.id)));
 
-      const features = geometries.flatMap(g => g?.features ?? []);
+      // Tag each line with its truck/trip, so stops can be matched to their own line
+      const features = geometries.flatMap((g, i) =>
+        (g?.features ?? []).map(feature => ({ ...feature, properties: { ...feature.properties, carSeq: lines[i].carSeq } })),
+      );
       // A newer selection may have started while these were loading
       if (!cancelled && features.length > 0) setGeometry({ type: 'FeatureCollection', features });
     })().catch(error => console.warn('Failed to load route geometry:', error));

@@ -7,10 +7,12 @@ import {
   getPointStatus,
   interpolateTruckPosition,
   truckStop,
+  truckSegment,
   groupPointsIntoRoutes,
   compareRouteOrder,
 } from './api';
 import { useRouteGeometry } from './hooks/useRouteGeometry';
+import { positionOnRoute, snapStopsToLine, type StopSnap } from './utils/routeLine';
 import type { TaipeiClock } from './utils/taipeiTime';
 import { COLLECTION_TYPE_LABELS, nextServiceDay, typesOn } from './cities/schedule';
 import { weekdayLabel } from './utils/taipeiTime';
@@ -212,14 +214,41 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   })();
   const [sheetHeight, setSheetHeight] = useState(0);
 
-  // Calculate truck position for selected route
-  const truckPosition = useMemo(() => {
-    if (routeStops.length === 0 || isRouteOffToday) return null;
-    return interpolateTruckPosition(routeStops, currentTimeMinutes);
-  }, [routeStops, isRouteOffToday, currentTimeMinutes]);
-
   // Road-following geometry for the selected route (null → straight-line fallback below)
   const routeGeometry = useRouteGeometry(filteredPoints, !!selectedRoute);
+
+  // Each truck/trip's line with that trip's stops matched to it (indexed by route position), so
+  // the truck can follow the roads. Lines without a trip tag (one truck) take every stop.
+  const routeLines = useMemo(() => {
+    if (!routeGeometry || routeStops.length === 0) return [];
+    return routeGeometry.features.map(feature => {
+      const carSeq = feature.properties.carSeq;
+      const indices = routeStops.flatMap((stop, index) => (!carSeq || stop.carSeq === carSeq ? [index] : []));
+      const matched = snapStopsToLine(
+        feature.geometry.coordinates,
+        indices.map(index => [parseFloat(routeStops[index].longitude), parseFloat(routeStops[index].latitude)] as [number, number]),
+      );
+      const snaps: StopSnap[] = [];
+      indices.forEach((index, k) => {
+        snaps[index] = matched[k];
+      });
+      return { line: feature.geometry.coordinates, snaps };
+    });
+  }, [routeGeometry, routeStops]);
+
+  // Calculate truck position for selected route: on the route line between stops when there is
+  // one, otherwise straight between them
+  const truckPosition = useMemo(() => {
+    if (routeStops.length === 0 || isRouteOffToday) return null;
+    const position = interpolateTruckPosition(routeStops, currentTimeMinutes);
+    // Before the first stop and after the last the truck isn't on the route either; the header says so
+    if (position?.status !== 'active') return null;
+    const segment = truckSegment(routeStops, currentTimeMinutes);
+    // Between two trips (第1車 → 第2車) the truck isn't on the route; don't draw it on a made-up line
+    if (segment && routeStops[segment.from].carSeq !== routeStops[segment.to].carSeq) return null;
+    const onLine = segment ? positionOnRoute(routeLines, segment.from, segment.to, segment.ratio) : null;
+    return onLine ? { ...position, lng: onLine[0], lat: onLine[1] } : position;
+  }, [routeStops, isRouteOffToday, currentTimeMinutes, routeLines]);
 
   // Auto-fit bounds when route is selected
   useEffect(() => {
@@ -924,25 +953,16 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
           longitude={truckPosition.lng}
           latitude={truckPosition.lat}
           anchor="center"
-          style={{ transition: 'all 1s ease-out' }}
+          // Above the numbered stop markers (z 1–3), including the stop it's parked at
+          style={{ zIndex: 4 }}
         >
-          <div className="relative flex items-center justify-center" style={{ transition: 'transform 1s ease-out' }}>
-            {/* Pulsing ring effect - only for active trucks */}
-            {truckPosition.status === 'active' && (
-              <>
-                <div className="absolute h-12 w-12 animate-ping rounded-full bg-green-500 opacity-30" />
-                <div className="absolute h-10 w-10 rounded-full bg-green-500 opacity-50" />
-              </>
-            )}
+          <div className="relative flex items-center justify-center">
+            {/* Pulsing ring: only drawn while the truck is out on the route */}
+            <div className="absolute h-12 w-12 animate-ping rounded-full bg-green-500 opacity-30 motion-reduce:animate-none" />
+            <div className="absolute h-10 w-10 rounded-full bg-green-500 opacity-50" />
 
-            {/* Truck icon with status-based colors */}
-            <div className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white shadow-lg dark:border-neutral-900 ${
-              truckPosition.status === 'active'
-                ? 'bg-green-600'
-                : truckPosition.status === 'before'
-                ? 'bg-neutral-400'
-                : 'bg-neutral-500'
-            }`}>
+            {/* Truck icon */}
+            <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-green-600 shadow-lg dark:border-neutral-900">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -960,14 +980,8 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
               </svg>
             </div>
 
-            {/* Progress label with status */}
-            <div className={`absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-lg px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow-md ${
-              truckPosition.status === 'active'
-                ? 'bg-green-600'
-                : truckPosition.status === 'before'
-                ? 'bg-neutral-500'
-                : 'bg-neutral-600'
-            }`}>
+            {/* Where it's headed, same wording as the route header */}
+            <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-lg bg-green-600 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow-md">
               {routeTruck && truckSummary(routeStops, routeTruck, currentTimeMinutes)}
             </div>
           </div>
