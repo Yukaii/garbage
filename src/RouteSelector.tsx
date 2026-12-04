@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import type { City } from './cities/cityRegistry';
+import { useStopText } from './i18n/stopTranslations';
 import { Route, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Eye, EyeOff, Layers, Locate } from 'lucide-react';
 import type { UnifiedTrashCollectionPoint } from './types';
 import { groupPointsIntoRoutes } from './api';
@@ -34,7 +36,9 @@ export default function RouteSelector({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [showVisibleOnly, setShowVisibleOnly] = useState(true); // Show visible routes by default
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const stopCities = useMemo(() => [...new Set(points.map(point => point.source as City))], [points]);
+  const stopText = useStopText(stopCities, locale);
 
   // Common map control buttons component
   // Render helpers, not components: defined inside the render, a component would get a new
@@ -196,7 +200,7 @@ export default function RouteSelector({
                       ? 'text-white dark:text-neutral-900'
                       : 'text-neutral-900 dark:text-neutral-100'
                   }`}>
-                    {route.routeName}
+                    {stopText.field(route.points[0], 'routes', route.routeName).text}
                   </span>
                   <span className={`shrink-0 text-xs tabular-nums ${
                     selectedRoute === route.routeKey
@@ -211,7 +215,7 @@ export default function RouteSelector({
                     ? 'text-neutral-300 dark:text-neutral-600'
                     : 'text-neutral-500 dark:text-neutral-400'
                 }`}>
-                  {route.district} · {t.cities[route.source] ?? route.city}
+                  {stopText.field(route.points[0], 'districts', route.district).text} · {t.cities[route.source] ?? route.city}
                 </div>
               </button>
             ))}
@@ -318,7 +322,7 @@ export default function RouteSelector({
                         ? 'text-white dark:text-neutral-900'
                         : 'text-neutral-900 dark:text-neutral-100'
                     }`}>
-                      {route.routeName}
+                      {stopText.field(route.points[0], 'routes', route.routeName).text}
                     </span>
                     <span className={`shrink-0 text-xs tabular-nums ${
                       selectedRoute === route.routeKey
@@ -333,7 +337,7 @@ export default function RouteSelector({
                       ? 'text-neutral-300 dark:text-neutral-600'
                       : 'text-neutral-500 dark:text-neutral-400'
                   }`}>
-                    {route.district} · {t.cities[route.source] ?? route.city}
+                    {stopText.field(route.points[0], 'districts', route.district).text} · {t.cities[route.source] ?? route.city}
                   </div>
                 </button>
               ))}

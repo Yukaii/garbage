@@ -3,15 +3,23 @@ import { ChevronDown, ChevronUp, Route, Star, Truck, X } from 'lucide-react';
 import type { UnifiedTrashCollectionPoint } from './types';
 import { formatTime, getTimeDifferenceInMinutes, type truckStop } from './api';
 import { type Messages, useI18n } from './i18n';
+import { useStopText } from './i18n/stopTranslations';
+import type { City } from './cities/cityRegistry';
 
 export type TruckStop = NonNullable<ReturnType<typeof truckStop>>;
 
 /** "前往第 11 站 · 約 10 分", "在第 10 站", "16:30 發車", "已收完 21 站" (in the current language). */
-export function truckSummary(stops: UnifiedTrashCollectionPoint[], truck: TruckStop, currentMinutes: number, t: Messages): string {
+export function truckSummary(
+  stops: UnifiedTrashCollectionPoint[],
+  truck: TruckStop,
+  currentMinutes: number,
+  t: Messages,
+  stopName: (point: UnifiedTrashCollectionPoint) => string = point => point.village,
+): string {
   const target = stops[truck.index];
   if (truck.status === 'before') return t.route.departsAt(formatTime(stops[0].arrivalTime));
   if (truck.status === 'after') return t.route.finished(stops.length);
-  if (truck.atStop) return t.route.atStop(truck.index + 1, target.village);
+  if (truck.atStop) return t.route.atStop(truck.index + 1, stopName(target));
   const minutes = Math.max(1, getTimeDifferenceInMinutes(target.arrivalTime, currentMinutes));
   return t.route.headingTo(truck.index + 1, minutes);
 }
@@ -52,7 +60,8 @@ export default function RouteTimeline({
   onStopClick,
   onSheetHeightChange,
 }: RouteTimelineProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const stopText = useStopText(stops[0] ? [stops[0].source as City] : [], locale);
   const [isExpanded, setIsExpanded] = useState(false);
   const [hidePassed, setHidePassed] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -63,7 +72,7 @@ export default function RouteTimeline({
   const last = stops[stops.length - 1];
   const truckIndex = truck?.index ?? 0;
   const progress = !truck ? 0 : truck.status === 'after' ? 1 : truck.status === 'before' ? 0 : truckIndex / Math.max(1, stops.length - 1);
-  const summary = truck ? truckSummary(stops, truck, currentMinutes, t) : (offDayText ?? t.route.offToday);
+  const summary = truck ? truckSummary(stops, truck, currentMinutes, t, point => stopText.name(point).text) : (offDayText ?? t.route.offToday);
   const isMoving = truck?.status === 'active';
 
   // Open the list where the truck is, not at stop 1
@@ -93,9 +102,9 @@ export default function RouteTimeline({
       <div className="flex items-start gap-2">
         <Route className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h3 className="m-0 truncate text-sm leading-tight font-semibold text-neutral-900 dark:text-neutral-100">{first.route}</h3>
+          <h3 className="m-0 truncate text-sm leading-tight font-semibold text-neutral-900 dark:text-neutral-100">{stopText.field(first, 'routes', first.route).text}</h3>
           <p className="m-0 mt-0.5 truncate text-xs text-neutral-500 tabular-nums dark:text-neutral-400">
-            {t.route.summary(first.district, stops.length, formatTime(first.arrivalTime), formatTime(last.departureTime))}
+            {t.route.summary(stopText.field(first, 'districts', first.district).text, stops.length, formatTime(first.arrivalTime), formatTime(last.departureTime))}
           </p>
         </div>
         <button
@@ -185,10 +194,10 @@ export default function RouteTimeline({
           </span>
           <span className={`min-w-0 ${passed ? 'opacity-55' : ''}`}>
             <span className="flex items-center gap-1 text-[13px] leading-tight font-semibold text-neutral-900 dark:text-neutral-100">
-              <span className="truncate">{stop.village || stop.district}</span>
+              <span className="truncate">{stopText.name(stop).text}</span>
               {isStarred && <Star className="h-3 w-3 shrink-0 text-amber-500" fill="currentColor" aria-label={t.route.starred} />}
             </span>
-            <span className="mt-0.5 block truncate text-[11px] text-neutral-500 dark:text-neutral-400">{stop.location}</span>
+            <span className="mt-0.5 block truncate text-[11px] text-neutral-500 dark:text-neutral-400">{stopText.field(stop, 'locations', stop.location).text}</span>
           </span>
           <span className={`text-right tabular-nums ${passed ? 'opacity-55' : ''}`}>
             <span className="block text-xs font-semibold text-neutral-900 dark:text-neutral-100">{formatTime(stop.arrivalTime)}</span>

@@ -111,6 +111,9 @@ else
 fi
 jq -c 'map_values(.updatedAt)' public/data-meta.json
 
+# English names for stop data (public/i18n/<city>.json), loaded by the app for en/ko visitors
+bun scripts/data/translate-stops.ts
+
 echo ""
 echo "✅ Data dumped successfully to public/"
 echo ""
