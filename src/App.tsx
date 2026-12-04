@@ -24,10 +24,10 @@ import { getPointIdFromUrl, getCityFromPointId } from './utils/share';
 import { Navbar } from './Navbar';
 import { FilterBar } from './FilterBar';
 import { Menu } from './Menu';
-import { useI18n } from './i18n';
+import { formatList, useI18n } from './i18n';
 
 function App() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [points, setPoints] = useState<UnifiedTrashCollectionPoint[]>([]);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -324,7 +324,7 @@ function App() {
               {failedCities.length > 0 && dataLoaded && (
                 <div role="alert" className="absolute top-3 left-3 right-3 z-20 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm text-red-800 shadow-lg backdrop-blur-md dark:border-red-900/80 dark:bg-red-950/90 dark:text-red-200">
                   <span className="flex-1">
-                    {t.app.cityLoadFailed(failedCities.map(city => t.cities[city]).join(t.listSeparator))}
+                    {t.app.cityLoadFailed(formatList(failedCities.map(city => t.cities[city]), locale))}
                   </span>
                   <button
                     type="button"
@@ -352,7 +352,7 @@ function App() {
                         {t.app.unsupportedTitle}
                       </p>
                       <p className="mb-2 text-xs leading-relaxed text-amber-800 dark:text-amber-200/90">
-                        {t.app.unsupportedBody(cityRegistry.getCityIds().map(city => t.cities[city]).join(t.listSeparator))}
+                        {t.app.unsupportedBody(formatList(cityRegistry.getCityIds().map(city => t.cities[city]), locale))}
                       </p>
                       <a
                         href={`https://github.com/yukaii/garbage/issues/new?title=${encodeURIComponent(t.app.requestCityIssueTitle)}&body=${encodeURIComponent(t.app.requestCityIssueBody)}`}

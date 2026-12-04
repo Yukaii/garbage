@@ -211,7 +211,7 @@ export default function RouteSelector({
                     ? 'text-neutral-300 dark:text-neutral-600'
                     : 'text-neutral-500 dark:text-neutral-400'
                 }`}>
-                  {route.district} • {t.cities[route.source] ?? route.city}
+                  {route.district} · {t.cities[route.source] ?? route.city}
                 </div>
               </button>
             ))}
@@ -333,7 +333,7 @@ export default function RouteSelector({
                       ? 'text-neutral-300 dark:text-neutral-600'
                       : 'text-neutral-500 dark:text-neutral-400'
                   }`}>
-                    {route.district} • {t.cities[route.source] ?? route.city}
+                    {route.district} · {t.cities[route.source] ?? route.city}
                   </div>
                 </button>
               ))}

@@ -16,8 +16,6 @@ export const zhTW = {
     changhua: '彰化縣',
     yunlin: '雲林縣',
   } satisfies Record<City, string> as Record<City, string>,
-  /** Joins a list of names: 台北市、新北市 */
-  listSeparator: '、',
   collectionTypes: {
     garbage: '一般垃圾',
     recycling: '資源回收',
@@ -39,7 +37,7 @@ export const zhTW = {
     arrive: { before: '', after: '後抵達' },
     leave: { before: '', after: '後離開' },
     leavingNow: '即將離開',
-    next: (day: string) => `下次 ${day}`,
+    next: (day: string) => `下次${day}`,
     leftToday: '今日已離開',
     noServiceToday: '今日不收運',
   },
@@ -53,14 +51,12 @@ export const zhTW = {
     unsupportedTitle: '此區域尚未收錄資料',
     unsupportedBody: (cities: string) => `目前支援${cities}。想查詢其他縣市嗎？`,
     requestCity: '前往 GitHub 許願新增縣市',
-    requestCityIssueTitle: '請求支援新城市',
-    requestCityIssueBody: '希望支援的城市：',
+    requestCityIssueTitle: '請求支援新縣市',
+    requestCityIssueBody: '希望支援的縣市：',
     ad: '廣告',
-    scheduleNavLabel: '各縣市垃圾車時間表',
-    citySchedule: (city: string) => `${city}垃圾車時間表`,
     dataSource: '資料來源：各縣市政府與環境部開放資料',
     dataUpdatedAt: (date: string) => `，資料更新於 ${date}`,
-    dataDisclaimer: '（實際時間以現場清運為準）。',
+    dataDisclaimer: '（實際時間以現場清運為準）',
     readMore: '查看完整說明',
     buyCoffee: '請我喝咖啡',
     reportIssue: '回報問題',
@@ -119,7 +115,7 @@ export const zhTW = {
   route: {
     departsAt: (time: string) => `${time} 發車`,
     finished: (count: number) => `已收完 ${count} 站`,
-    atStop: (stop: number, village: string) => `在第 ${stop} 站 ${village}`,
+    atStop: (stop: number, village: string) => (village ? `在第 ${stop} 站 ${village}` : `在第 ${stop} 站`),
     headingTo: (stop: number, minutes: number) => `前往第 ${stop} 站 · 約 ${minutes} 分`,
     summary: (district: string, stops: number, from: string, to: string) => `${district} · ${stops} 站 · ${from}–${to}`,
     offTodayNext: (day: string) => `今日停收 · 下次${day}`,
@@ -138,8 +134,8 @@ export const zhTW = {
 
   stop: {
     arriveLeave: (arrive: string, leave: string) => `${arrive} 抵達 · ${leave} 離開`,
-    position: (stop: number, total: number) => `第 ${stop} 站 / ${total}`,
-    pinLabel: (stop: number, village: string, time: string) => `第 ${stop} 站 ${village} ${time}`,
+    position: (stop: number, total: number) => `第 ${stop}/${total} 站`,
+    pinLabel: (stop: number, village: string, time: string) => [`第 ${stop} 站`, village, time].filter(Boolean).join(' '),
     viewRoute: '查看路線',
     navigate: '導航',
     star: '收藏此站點',
@@ -153,7 +149,7 @@ export const zhTW = {
     title: '收藏站點',
     close: '關閉收藏列表',
     empty: '尚未收藏任何站點',
-    emptyHint: '點選地圖上的站標並按星號即可加入收藏',
+    emptyHint: '點選地圖上的站點並按星號即可加入收藏',
     truckHeadingHere: '車正前往這站',
     truckAt: (truckStop: number, thisStop: number) => `車在第 ${truckStop} 站 · 這站是第 ${thisStop} 站`,
     truckHeading: (truckStop: number, thisStop: number) => `車往第 ${truckStop} 站 · 這站是第 ${thisStop} 站`,
@@ -202,7 +198,7 @@ export const zhTW = {
       { title: '六縣市資料每週同步', body: '每週自動同步各縣市政府與環境部公開資料，涵蓋超過 8 萬個清運停靠點。' },
       { title: '到站時間快速篩選', body: '可依「現在」、「30 分鐘內」、「1 小時內」或「3 小時內」篩選，一眼看清正在收運或即將抵達的班次。' },
       { title: '搜尋、收藏與分享', body: '輸入行政區、里別、路名或路線即可找站；常去的停靠點可加入收藏，也能複製連結分享給家人與鄰居。' },
-      { title: '安裝成 App・離線可用', body: '支援深淺色模式與衛星地圖；加到手機主畫面後即可像 App 一樣使用，沒網路也能查時刻表。' },
+      { title: '安裝成 App · 離線可用', body: '支援深淺色模式與衛星地圖；加到手機主畫面後即可像 App 一樣使用，沒網路也能查時刻表。' },
     ],
     howTitle: '使用方式',
     howSteps: (cities: string) => [
@@ -214,7 +210,7 @@ export const zhTW = {
     ],
     sourcesTitle: '資料來源與更新',
     sourcesBody:
-      '本站整合六縣市政府及環境部環境管理署公開資料（依政府網站資料開放宣告與開放資料授權條款使用），每週透過 GitHub Actions 自動檢查，有更新時重新整理並部署。台中市、高雄市、彰化縣與雲林縣的部分站點經內政部 TGOS 地理編碼服務轉換座標，以提升地圖定位準確度。',
+      '本站整合各縣市政府及環境部環境管理署公開資料（依政府網站資料開放宣告與開放資料授權條款使用），每週透過 GitHub Actions 自動檢查，有更新時重新整理並部署。台中市、高雄市、彰化縣與雲林縣的部分站點經內政部 TGOS 地理編碼服務轉換座標，以提升地圖定位準確度。',
     sources: {
       taipei: '台北市政府資料開放平台：垃圾車收集點資料集',
       'new-taipei': '新北市政府資料開放平台：垃圾車與資源回收車路線',
@@ -230,11 +226,11 @@ export const zhTW = {
     faq: [
       {
         q: '資料多久更新一次？時間準確嗎？',
-        a: '系統每週自動同步各縣市政府公開資料並更新網站。垃圾車實際抵達時間可能因當日路況、天候或清運量而有幾分鐘的落差，建議提早到站等候。地圖上的收運車位置是依時刻表推算，並非即時 GPS。',
+        a: '系統每週自動同步各縣市政府與環境部公開資料並更新網站。垃圾車實際抵達時間可能因當日路況、天候或清運量而有幾分鐘的落差，建議提早到站等候。地圖上的收運車位置是依時刻表推算，並非即時 GPS。',
       },
       {
         q: '支援離線查看或到站通知嗎？',
-        a: '將網站「加到手機主畫面」後，系統會在背景自動快取縣市資料，即使沒有網路也能查看停靠點與時刻表。你也可以把常用站點加入「收藏」方便快速查閱；到站提醒通知則會在後續版本評估加入。',
+        a: '將網站「加到手機主畫面」後，系統會在背景自動快取縣市資料，即使沒有網路也能查看停靠點與時刻表。你也可以把常用站點加入「收藏」方便快速查閱；目前尚未支援到站通知，後續版本將再評估。',
       },
     ],
     authorsTitle: '作者與貢獻者',

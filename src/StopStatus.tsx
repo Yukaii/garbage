@@ -33,8 +33,8 @@ export function StatusLabel({ status }: { status: PointStatus }) {
 }
 
 const SIZES = {
-  lg: { digits: 'text-[28px]', unit: 'ml-0.5 mr-1.5 text-sm', suffix: 'text-sm', text: 'text-xl' },
-  sm: { digits: 'text-lg', unit: 'ml-0.5 mr-1 text-xs', suffix: 'text-xs', text: 'text-sm' },
+  lg: { digits: 'text-[28px]', unit: 'ml-0.5 text-sm', gap: 'mr-1.5', suffix: 'text-sm', text: 'text-xl' },
+  sm: { digits: 'text-lg', unit: 'ml-0.5 text-xs', gap: 'mr-1', suffix: 'text-xs', text: 'text-sm' },
 };
 
 /** "2小時 17分 後抵達" / "Arrives in 2h 17min": units and wording set smaller than the digits. */
@@ -47,11 +47,11 @@ function Countdown({ minutes, kind, size }: { minutes: number; kind: 'arrive' | 
   const { before, after } = t.countdown[kind];
   return (
     <span>
-      {before && <span className={`${words} mr-1.5`}>{before}</span>}
+      {before && <span className={`${words} ${SIZES[size].gap}`}>{before}</span>}
       {hours > 0 && (
         <>
           {hours}
-          <span className={unit}>{t.countdown.hour}</span>
+          <span className={`${unit} ${SIZES[size].gap}`}>{t.countdown.hour}</span>
         </>
       )}
       {(mins > 0 || hours === 0) && (
@@ -60,7 +60,7 @@ function Countdown({ minutes, kind, size }: { minutes: number; kind: 'arrive' | 
           <span className={unit}>{t.countdown.minute}</span>
         </>
       )}
-      {after && <span className={words}>{after}</span>}
+      {after && <span className={`${words} ml-1`}>{after}</span>}
     </span>
   );
 }

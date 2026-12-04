@@ -12,7 +12,6 @@ export const en: Messages = {
     changhua: 'Changhua',
     yunlin: 'Yunlin',
   },
-  listSeparator: ', ',
   collectionTypes: {
     garbage: 'General garbage',
     recycling: 'Recycling',
@@ -24,7 +23,7 @@ export const en: Messages = {
     active: 'Collecting now',
     upcoming: 'Coming up',
     past: 'Done for today',
-    off: 'No collection today',
+    off: 'Off today',
   },
   countdown: {
     hour: 'h',
@@ -33,7 +32,7 @@ export const en: Messages = {
     leave: { before: 'Leaves in', after: '' },
     leavingNow: 'Leaving now',
     next: (day: string) => `Next: ${day}`,
-    leftToday: 'Left for today',
+    leftToday: 'Already left',
     noServiceToday: 'No collection today',
   },
 
@@ -49,9 +48,7 @@ export const en: Messages = {
     requestCityIssueTitle: 'City request',
     requestCityIssueBody: 'City I would like supported: ',
     ad: 'Ad',
-    scheduleNavLabel: 'Garbage truck schedules by city',
-    citySchedule: (city: string) => `${city} garbage truck schedule`,
-    dataSource: 'Data: open data from city and county governments and the Ministry of Environment',
+    dataSource: 'Source: open data from city and county governments and the Ministry of Environment',
     dataUpdatedAt: (date: string) => `, updated ${date}`,
     dataDisclaimer: ' (actual times may vary).',
     readMore: 'Learn more',
@@ -60,7 +57,7 @@ export const en: Messages = {
   },
 
   navbar: {
-    searchPlaceholder: 'Search in Chinese: district, street, route…',
+    searchPlaceholder: 'District, street, route (Chinese)…',
     clearSearch: 'Clear search',
     cancel: 'Cancel',
     search: 'Search',
@@ -72,7 +69,7 @@ export const en: Messages = {
     lightMode: 'Light mode',
     darkMode: 'Dark mode',
     about: 'About',
-    learnAboutTrucks: "Taiwan's garbage trucks: a guide",
+    learnAboutTrucks: 'Garbage truck guide',
     reportIssue: 'Report a problem',
     buyCoffee: 'Buy me a coffee',
     language: 'Language',
@@ -84,9 +81,9 @@ export const en: Messages = {
     closeStarred: 'Close starred stops',
     all: 'All',
     now: 'Now',
-    within30min: 'Within 30 min',
-    within1h: 'Within 1 h',
-    within3h: 'Within 3 h',
+    within30min: 'Next 30 min',
+    within1h: 'Next 1 hr',
+    within3h: 'Next 3 hr',
     currentTime: (time: string) => `Now: ${time}`,
     activeCount: (count: number) => `${plural(count, 'stop', 'stops')} collecting`,
   },
@@ -110,9 +107,9 @@ export const en: Messages = {
 
   route: {
     departsAt: (time: string) => `Starts at ${time}`,
-    finished: (count: number) => `All ${count} stops done`,
-    atStop: (stop: number, village: string) => `At stop ${stop}, ${village}`,
-    headingTo: (stop: number, minutes: number) => `To stop ${stop} · ~${minutes} min`,
+    finished: (count: number) => (count === 1 ? '1 stop done' : `All ${count} stops done`),
+    atStop: (stop: number, village: string) => (village ? `At stop ${stop}, ${village}` : `At stop ${stop}`),
+    headingTo: (stop: number, minutes: number) => `Heading to stop ${stop} · ~${minutes} min`,
     summary: (district: string, stops: number, from: string, to: string) =>
       `${district} · ${plural(stops, 'stop', 'stops')} · ${from}–${to}`,
     offTodayNext: (day: string) => `No collection today · Next: ${day}`,
@@ -131,8 +128,8 @@ export const en: Messages = {
 
   stop: {
     arriveLeave: (arrive: string, leave: string) => `Arrives ${arrive} · Leaves ${leave}`,
-    position: (stop: number, total: number) => `Stop ${stop} of ${total}`,
-    pinLabel: (stop: number, village: string, time: string) => `Stop ${stop}, ${village}, ${time}`,
+    position: (stop: number, total: number) => `#${stop}/${total}`,
+    pinLabel: (stop: number, village: string, time: string) => [`Stop ${stop}`, village, time].filter(Boolean).join(', '),
     viewRoute: 'View route',
     navigate: 'Directions',
     star: 'Star this stop',
@@ -158,11 +155,11 @@ export const en: Messages = {
     title: 'Garbage Truck Map · Stop',
     text: (pointName: string) => `Garbage truck stop: ${pointName}`,
     shared: 'Shared',
-    cancelled: 'Sharing cancelled',
+    cancelled: 'Sharing canceled',
   },
 
   reload: {
-    offlineReady: 'Ready to use offline: stops work without a connection!',
+    offlineReady: 'Ready for offline use: you can view stops without a connection.',
     updateAvailable: 'A new version is available. Reload to update.',
     updateNow: 'Update now',
     close: 'Close',
@@ -170,11 +167,11 @@ export const en: Messages = {
 
   install: {
     close: 'Close install prompt',
-    title: 'Add to Home Screen',
+    title: 'Add to home screen',
     subtitle: 'Opens like an app and works offline',
     benefitLaunch: 'One tap from your home screen, no browser needed',
     benefitOffline: 'Data is cached, so schedules work offline',
-    benefitFullscreen: 'Full-screen map with more room to see',
+    benefitFullscreen: 'Full-screen map for a clearer view',
     installing: 'Installing…',
     install: 'Install',
     later: 'Not now',
@@ -194,20 +191,20 @@ export const en: Messages = {
     featuresTitle: 'Features',
     features: [
       {
-        title: 'Six cities, updated weekly',
+        title: 'Six cities & counties, updated weekly',
         body: 'Open data from city and county governments and the Ministry of Environment is synced every week, covering more than 80,000 stops.',
       },
       {
         title: 'Filter by arrival time',
-        body: 'Filter by Now, Within 30 min, Within 1 h or Within 3 h to see which trucks are collecting or on their way.',
+        body: 'Filter by Now, Next 30 min, Next 1 hr or Next 3 hr to see which trucks are collecting or on their way.',
       },
       {
         title: 'Search, star and share',
-        body: 'Search by district, village, street or route (in Chinese, as the city data is). Star the stops you use, and copy a link to share with family or neighbours.',
+        body: 'Search by district, village, street or route (in Chinese, matching the official data). Star the stops you use, and copy a link to share with family or neighbors.',
       },
       {
-        title: 'Install it · Works offline',
-        body: 'Light and dark mode and a satellite view. Add it to your home screen to use it like an app, even without a connection.',
+        title: 'Install as an app · Works offline',
+        body: 'Includes light/dark mode and a satellite view. Add it to your home screen to use it like an app, even offline.',
       },
     ],
     howTitle: 'How to use it',
@@ -220,7 +217,7 @@ export const en: Messages = {
     ],
     sourcesTitle: 'Data sources and updates',
     sourcesBody:
-      "This site combines open data from six city and county governments and the Ministry of Environment's Environmental Management Administration, used under Taiwan's Open Government Data License. GitHub Actions checks for updates every week and redeploys when the data changes. Some stops in Taichung, Kaohsiung, Changhua and Yunlin are geocoded with the Ministry of the Interior's TGOS service for more accurate positions on the map.",
+      "This site combines open data from city and county governments and the Ministry of Environment's Environmental Management Administration, used under Taiwan's Open Government Data License. GitHub Actions checks for updates every week and redeploys when the data changes. Some stops in Taichung, Kaohsiung, Changhua and Yunlin are geocoded with the Ministry of the Interior's TGOS service for more accurate positions on the map.",
     sources: {
       taipei: 'Taipei City open data: garbage truck collection points',
       'new-taipei': 'New Taipei City open data: garbage and recycling truck routes',
@@ -236,11 +233,11 @@ export const en: Messages = {
     faq: [
       {
         q: 'How often is the data updated? Are the times accurate?',
-        a: "The data is synced from each government's open data every week. Trucks can run a few minutes early or late depending on traffic, weather and how much there is to collect, so it's best to be at the stop a little early. The truck's position on the map is estimated from the timetable, not live GPS.",
+        a: "The data is synced from official open data every week. Trucks can run a few minutes early or late depending on traffic, weather and how much there is to collect, so it's best to be at the stop a little early. The truck's position on the map is estimated from the timetable, not live GPS.",
       },
       {
         q: 'Does it work offline? Can it notify me when the truck is coming?',
-        a: 'After you add the site to your home screen, city data is cached in the background, so stops and schedules work without a connection. You can star the stops you use for quick access. Arrival notifications may come in a later version.',
+        a: "After you add the site to your home screen, city data is cached in the background, so stops and schedules work without a connection. You can star the stops you use for quick access. Arrival notifications aren't supported yet, though they may come in a future version.",
       },
     ],
     authorsTitle: 'Author and contributors',
@@ -250,6 +247,6 @@ export const en: Messages = {
     reportPrompt: 'Found a wrong stop, or want another city supported? Let us know on GitHub.',
     reportLink: 'Report on GitHub',
     supportBody:
-      'If this saved you a chase after the garbage truck, consider buying the author a coffee! Your support keeps the site maintained and helps add more cities.',
+      'If this saved you from chasing the garbage truck, consider buying the author a coffee! Your support keeps the site maintained and helps add more cities.',
   },
 };

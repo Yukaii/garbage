@@ -468,7 +468,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
   // Handle sharing a point
   const handleShare = useCallback(async (point: UnifiedTrashCollectionPoint) => {
-    const pointName = `${point.district} - ${point.village} (${point.location})`;
+    const pointName = `${[point.district, point.village].filter(Boolean).join(' ')} (${point.location})`;
     const result = await sharePoint(point.id, pointName, t.share);
     setShareToast({
       message: result.message,
@@ -816,7 +816,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                   pointerEvents: 'auto',
                 }}
               >
-                {formatTime(point.arrivalTime)} - {formatTime(point.departureTime)}
+                {formatTime(point.arrivalTime)} – {formatTime(point.departureTime)}
               </div>
             </div>
           </Marker>
@@ -877,9 +877,9 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                     <>
                       <span className="flex min-w-0 items-center gap-1.5">
                         <Route className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-                        <span className="shrink-0 font-semibold text-neutral-900 dark:text-neutral-100">{popupInfo.route}</span>
+                        <span className="min-w-0 truncate font-semibold text-neutral-900 dark:text-neutral-100">{popupInfo.route}</span>
                         {route.index >= 0 && (
-                          <span className="min-w-0 truncate text-neutral-500 tabular-nums dark:text-neutral-400">
+                          <span className="shrink-0 text-neutral-500 tabular-nums dark:text-neutral-400">
                             · {t.stop.position(route.index + 1, route.stops.length)}
                           </span>
                         )}

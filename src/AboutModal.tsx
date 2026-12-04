@@ -3,7 +3,8 @@ import { Info, X, Bug } from 'lucide-react';
 import { getPlatformInfo } from './utils/platform';
 import { formatDataDate, type DataMeta } from './hooks/useDataMeta';
 import { cityRegistry, type City } from './cities/cityRegistry';
-import { useI18n } from './i18n';
+import { formatList, useI18n } from './i18n';
+import { LOCALE_HTML_LANG } from './i18n/locales';
 
 interface AboutModalProps {
   open: boolean;
@@ -21,7 +22,7 @@ function UpdatedAt({ meta, city }: { meta?: DataMeta | null; city: City }) {
   const { t } = useI18n();
   const date = formatDataDate(meta?.[city]?.updatedAt);
   if (!date) return null;
-  return <span className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">{t.about.updatedAt(date)}</span>;
+  return <span className="ml-1 text-xs text-neutral-500 dark:text-neutral-400">{t.about.updatedAt(date)}</span>;
 }
 
 const SOURCE_LINKS: { city: City; href: string }[] = [
@@ -48,7 +49,8 @@ export default function AboutModal({
   dataMeta,
 }: AboutModalProps) {
   const { t, locale } = useI18n();
-  const cities = cityRegistry.getCityIds().map(city => t.cities[city]).join(t.listSeparator);
+  const cities = formatList(cityRegistry.getCityIds().map(city => t.cities[city]), locale);
+  const formatCount = (n: number) => n.toLocaleString(LOCALE_HTML_LANG[locale]);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [showDebugSettings, setShowDebugSettings] = useState(false);
@@ -152,13 +154,13 @@ export default function AboutModal({
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-6 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300 md:text-base">
           <div className="flex flex-wrap gap-2 text-xs text-neutral-600 dark:text-neutral-400">
             <span className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 tabular-nums dark:border-neutral-800 dark:bg-neutral-900/60">
-              {t.about.statLoaded(totalPoints.toLocaleString())}
+              {t.about.statLoaded(formatCount(totalPoints))}
             </span>
             <span className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 tabular-nums dark:border-neutral-800 dark:bg-neutral-900/60">
-              {t.about.statActive(activeCount.toLocaleString())}
+              {t.about.statActive(formatCount(activeCount))}
             </span>
             <span className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 tabular-nums dark:border-neutral-800 dark:bg-neutral-900/60">
-              {t.about.statUpcoming(upcomingCount.toLocaleString())}
+              {t.about.statUpcoming(formatCount(upcomingCount))}
             </span>
             <span className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 dark:border-neutral-800 dark:bg-neutral-900/60">
               {t.about.statOffline}
@@ -202,7 +204,7 @@ export default function AboutModal({
                 <a href="https://www.tgos.tw/" target="_blank" rel="noopener noreferrer" className={LINK}>
                   {t.about.tgos}
                 </a>
-                <span className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">{t.about.tgosNote}</span>
+                <span className="ml-1 text-xs text-neutral-500 dark:text-neutral-400">{t.about.tgosNote}</span>
               </li>
             </ul>
           </section>
@@ -263,7 +265,7 @@ export default function AboutModal({
                 >
                   <img
                     src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
-                    alt="Buy Me A Coffee"
+                    alt={t.app.buyCoffee}
                     className="h-[60px] w-[217px]"
                   />
                 </a>
@@ -330,10 +332,10 @@ export default function AboutModal({
                 {onDebugTimeChange && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-4 dark:border-amber-900/80 dark:bg-amber-950/30">
                     <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                      🚛 即時追蹤測試模式
+                      🚛 時間模擬測試
                     </h4>
                     <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">
-                      設定自訂時間來測試垃圾車即時位置與篩選狀態。此設定僅影響目前畫面顯示，不會改動實際資料。
+                      設定自訂時間來測試垃圾車預估位置與篩選狀態。此設定僅影響目前畫面顯示，不會改動實際資料。
                     </p>
 
                     <div className="mt-4 space-y-3">

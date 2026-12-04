@@ -66,7 +66,7 @@ export function Navbar({
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t.navbar.searchPlaceholder}
-              className="h-9 w-full rounded-lg border border-neutral-200 bg-neutral-100/80 pl-9 pr-14 text-sm text-neutral-900 placeholder-neutral-400 transition-colors focus:border-neutral-400 focus:bg-white focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-600 dark:focus:bg-neutral-900"
+              className={`h-9 w-full rounded-lg border border-neutral-200 bg-neutral-100/80 pl-9 ${isSearchExpanded ? 'pr-24' : 'pr-14'} text-sm text-neutral-900 placeholder-neutral-400 transition-colors focus:border-neutral-400 focus:bg-white focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-600 dark:focus:bg-neutral-900`}
             />
             {searchTerm ? (
               <button

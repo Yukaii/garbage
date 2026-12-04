@@ -10,7 +10,6 @@ export const ja: Messages = {
     changhua: '彰化県',
     yunlin: '雲林県',
   },
-  listSeparator: '・',
   collectionTypes: {
     garbage: '一般ゴミ',
     recycling: '資源ゴミ',
@@ -22,7 +21,7 @@ export const ja: Messages = {
     active: '回収中',
     upcoming: 'まもなく到着',
     past: '本日終了',
-    off: '本日休み',
+    off: '本日運休',
   },
   countdown: {
     hour: '時間',
@@ -41,24 +40,22 @@ export const ja: Messages = {
     retry: '再試行',
     cityLoadFailed: (cities: string) => `${cities}のデータを読み込めませんでした`,
     loadingCities: '都市データを読み込み中…',
-    unsupportedTitle: 'このエリアはまだ未対応です',
-    unsupportedBody: (cities: string) => `現在の対応エリア：${cities}。ほかの都市もご希望ですか？`,
+    unsupportedTitle: 'このエリアは未対応です',
+    unsupportedBody: (cities: string) => `現在の対応エリア：${cities}。ほかのエリアもご希望ですか？`,
     requestCity: 'GitHub で対応都市をリクエスト',
     requestCityIssueTitle: '対応都市のリクエスト',
     requestCityIssueBody: '対応してほしい都市：',
     ad: '広告',
-    scheduleNavLabel: '都市別ゴミ収集車時刻表',
-    citySchedule: (city: string) => `${city}のゴミ収集車時刻表`,
     dataSource: 'データ出典：各市・県政府および環境部のオープンデータ',
     dataUpdatedAt: (date: string) => `、${date} 更新`,
-    dataDisclaimer: '（実際の時刻は前後することがあります）。',
+    dataDisclaimer: '（実際の時刻は前後することがあります）',
     readMore: '詳しく見る',
     buyCoffee: 'コーヒーをおごる',
     reportIssue: '問題を報告',
   },
 
   navbar: {
-    searchPlaceholder: '繁体字で検索：区・通り名・ルート…',
+    searchPlaceholder: '区・通り・ルートを繁体字で検索',
     clearSearch: '検索をクリア',
     cancel: 'キャンセル',
     search: '検索',
@@ -109,11 +106,11 @@ export const ja: Messages = {
   route: {
     departsAt: (time: string) => `${time} 出発`,
     finished: (count: number) => `全${count}か所の回収完了`,
-    atStop: (stop: number, village: string) => `${stop}番目の停留所（${village}）`,
+    atStop: (stop: number, village: string) => (village ? `${stop}番目の停留所（${village}）` : `${stop}番目の停留所`),
     headingTo: (stop: number, minutes: number) => `${stop}番目へ移動中・約${minutes}分`,
     summary: (district: string, stops: number, from: string, to: string) => `${district}・${stops}か所・${from}〜${to}`,
-    offTodayNext: (day: string) => `本日休み・次回${day}`,
-    offToday: '本日休み',
+    offTodayNext: (day: string) => `本日運休・次回 ${day}`,
+    offToday: '本日運休',
     close: 'ルートを閉じる',
     truckRow: (summary: string) => `収集車・${summary}`,
     starred: 'お気に入り',
@@ -128,15 +125,15 @@ export const ja: Messages = {
 
   stop: {
     arriveLeave: (arrive: string, leave: string) => `${arrive} 到着・${leave} 出発`,
-    position: (stop: number, total: number) => `${stop}番目/${total}`,
-    pinLabel: (stop: number, village: string, time: string) => `${stop}番目の停留所 ${village} ${time}`,
-    viewRoute: 'ルートを見る',
+    position: (stop: number, total: number) => `${stop}/${total}`,
+    pinLabel: (stop: number, village: string, time: string) => [`${stop}番目の停留所`, village, time].filter(Boolean).join(' '),
+    viewRoute: 'ルート',
     navigate: '経路案内',
     star: 'お気に入りに追加',
     unstar: 'お気に入りから削除',
     share: 'この停留所を共有',
-    noGeolocation: 'お使いのブラウザは位置情報に対応していません',
-    locateFailed: '現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください',
+    noGeolocation: 'お使いのブラウザは位置情報に対応していません。',
+    locateFailed: '現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。',
   },
 
   starred: {
@@ -159,7 +156,7 @@ export const ja: Messages = {
   },
 
   reload: {
-    offlineReady: 'オフライン準備完了！通信がなくても停留所を確認できます',
+    offlineReady: 'オフライン準備完了！通信がなくても停留所を確認できます。',
     updateAvailable: '新しいバージョンがあります。再読み込みで更新されます。',
     updateNow: '今すぐ更新',
     close: '閉じる',
@@ -171,7 +168,7 @@ export const ja: Messages = {
     subtitle: 'アプリのようにすぐ開けて、オフラインでも使えます',
     benefitLaunch: 'ホーム画面からワンタップ、ブラウザ不要',
     benefitOffline: 'データを自動保存、オフラインでも時刻表を確認',
-    benefitFullscreen: '全画面のマップで見やすく',
+    benefitFullscreen: '全画面マップで見やすく表示',
     installing: 'インストール中…',
     install: 'インストール',
     later: 'あとで',
@@ -184,14 +181,14 @@ export const ja: Messages = {
       `${cities}のゴミ収集車・資源回収車の停留所、ルート、到着時刻をまとめました。ゴミ出しのタイミングがすぐわかります。`,
     welcomeLink: 'はじめての方へ（繁中 / EN / 日本語 / 한국어）',
     close: '「このサイトについて」を閉じる',
-    statLoaded: (count: string) => `停留所 ${count} か所を読み込み済み`,
-    statActive: (count: string) => `回収中 ${count} か所`,
-    statUpcoming: (count: string) => `まもなく到着 ${count} か所`,
+    statLoaded: (count: string) => `停留所 ${count}か所を読み込み済み`,
+    statActive: (count: string) => `回収中 ${count}か所`,
+    statUpcoming: (count: string) => `まもなく到着 ${count}か所`,
     statOffline: 'オフライン・ダークモード対応',
     featuresTitle: '主な機能',
     features: [
       {
-        title: '6都市のデータを毎週更新',
+        title: '6県市のデータを毎週更新',
         body: '各市・県政府と環境部のオープンデータを毎週自動で同期。8万か所以上の停留所を収録しています。',
       },
       {
@@ -200,7 +197,7 @@ export const ja: Messages = {
       },
       {
         title: '検索・お気に入り・共有',
-        body: '区・里・通り名・ルートで停留所を検索。よく使う停留所はお気に入りに登録でき、リンクを家族やご近所と共有できます。',
+        body: '区・里・通り名・ルート（繁体字）で停留所を検索。よく使う停留所はお気に入りに登録でき、リンクを家族やご近所と共有できます。',
       },
       {
         title: 'アプリとしてインストール・オフライン対応',
@@ -209,15 +206,15 @@ export const ja: Messages = {
     ],
     howTitle: '使い方',
     howSteps: (cities: string) => [
-      `お住まいの都市（${cities}）を選ぶか、マップ左側の現在地ボタンで今いる場所へ移動します。`,
+      `エリア（${cities}）を選ぶか、マップ左側の現在地ボタンで今いる場所へ移動します。`,
       '上の検索欄に区・里・通り名・ルート名を繁体字（例：大安區）で入力して、自宅近くの停留所を探します。',
       '時間フィルターで、回収中やまもなく到着する収集車に絞り込みます。',
       'マップ上の停留所をタップすると到着・出発時刻が表示され、Google マップで経路案内、お気に入り登録、リンクの共有ができます。',
-      '停留所カードの「ルートを見る」またはルート一覧から、ルート全体の停留所の順番と収集車のおおよその位置を確認できます。',
+      '停留所カードの「ルート」またはルート一覧から、ルート全体の停留所の順番と収集車のおおよその位置を確認できます。',
     ],
     sourcesTitle: 'データ出典と更新',
     sourcesBody:
-      '6つの市・県政府と環境部環境管理署のオープンデータを、台湾の政府オープンデータライセンスに基づいて利用しています。毎週 GitHub Actions で更新を確認し、変更があればサイトを再構築します。台中市・高雄市・彰化県・雲林県の一部の停留所は、地図上の位置をより正確にするため内政部 TGOS のジオコーディングで座標に変換しています。',
+      '各市・県政府と環境部環境管理署のオープンデータを、台湾の政府オープンデータライセンスに基づいて利用しています。毎週 GitHub Actions で更新を確認し、変更があればサイトを再構築します。台中市・高雄市・彰化県・雲林県の一部の停留所は、地図上の位置をより正確にするため内政部 TGOS のジオコーディングで座標に変換しています。',
     sources: {
       taipei: '台北市政府オープンデータ：ゴミ収集車の収集地点',
       'new-taipei': '新北市政府オープンデータ：ゴミ収集車・資源回収車のルート',
@@ -233,11 +230,11 @@ export const ja: Messages = {
     faq: [
       {
         q: 'データはどのくらいの頻度で更新されますか？時刻は正確ですか？',
-        a: '各市・県政府のオープンデータを毎週自動で同期しています。実際の到着時刻は道路状況や天候、ゴミの量によって数分前後することがあるので、少し早めに停留所でお待ちください。マップ上の収集車の位置は時刻表からの推定で、リアルタイムの GPS ではありません。',
+        a: '各市・県政府および環境部のオープンデータを毎週自動で同期しています。実際の到着時刻は道路状況や天候、ゴミの量によって数分前後することがあるので、少し早めに停留所でお待ちください。マップ上の収集車の位置は時刻表からの推定で、リアルタイムの GPS ではありません。',
       },
       {
         q: 'オフラインで使えますか？到着通知はありますか？',
-        a: 'ホーム画面に追加すると都市のデータがバックグラウンドで保存され、通信がなくても停留所と時刻表を確認できます。よく使う停留所はお気に入りに登録しておくと便利です。到着通知は今後のバージョンで検討しています。',
+        a: 'ホーム画面に追加すると都市のデータがバックグラウンドで保存され、通信がなくても停留所と時刻表を確認できます。よく使う停留所はお気に入りに登録しておくと便利です。到着通知にはまだ対応していませんが、今後のバージョンで検討しています。',
       },
     ],
     authorsTitle: '作者とコントリビューター',
@@ -247,6 +244,6 @@ export const ja: Messages = {
     reportPrompt: '停留所のデータの誤りや、対応してほしい都市があれば GitHub でお知らせください。',
     reportLink: 'GitHub で報告',
     supportBody:
-      'ゴミ収集車を追いかける手間が少しでも減ったら、作者にコーヒーを一杯おごってください！皆さんの応援が、サイトの保守と対応都市の拡大の励みになります。',
+      'ゴミ収集車を追いかける手間が少しでも減ったら、よろしければ作者にコーヒーを一杯ごちそうしてください！皆さんの応援が、サイトの運営と対応エリア拡大の励みになります。',
   },
 };

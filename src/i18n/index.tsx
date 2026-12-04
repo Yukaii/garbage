@@ -37,6 +37,18 @@ export function detectAppLocale(
   );
 }
 
+/** "台北市、新北市和台中市" / "Taipei, New Taipei and Taichung": a list in the locale's own grammar. */
+export function formatList(items: readonly string[], locale: Locale): string {
+  try {
+    return new Intl.ListFormat(LOCALE_HTML_LANG[locale], { style: 'long', type: 'conjunction' }).format(items);
+  } catch {
+    return items.join(locale === 'en' ? ', ' : '、');
+  }
+}
+
+/** index.html's (Chinese, search-ranked) title, restored when switching back to zh-TW. */
+const ORIGINAL_TITLE = typeof document === 'undefined' ? '' : document.title;
+
 function readSaved(): string | null {
   try {
     return localStorage.getItem(STORAGE_KEY);
@@ -60,6 +72,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = LOCALE_HTML_LANG[locale];
+    document.title = locale === 'zh-TW' ? ORIGINAL_TITLE : MESSAGES[locale].appName;
   }, [locale]);
 
   const setLocale = (next: Locale) => {
