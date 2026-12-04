@@ -116,6 +116,8 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   const [userLocation, setUserLocation] = useState<{ lng: number; lat: number } | null>(null);
   const [shareToast, setShareToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const hasHandledSharedPoint = useRef(false);
+  // Camera moves are dropped until MapLibre has mounted, so shared links wait for onLoad
+  const [isMapReady, setIsMapReady] = useState(false);
 
   const currentTimeMinutes = clock.minutes;
   const hasNotifiedMapLoaded = useRef(false);
@@ -180,7 +182,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
   // Handle shared point from URL
   useEffect(() => {
-    if (hasHandledSharedPoint.current || points.length === 0) return;
+    if (hasHandledSharedPoint.current || !isMapReady || points.length === 0) return;
 
     const sharedPointId = getPointIdFromUrl();
     if (!sharedPointId) return;
@@ -192,7 +194,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       // Clear the point from URL to avoid re-triggering
       clearPointFromUrl();
     }
-  }, [points, flyToPoint]);
+  }, [points, flyToPoint, isMapReady]);
 
   // Auto-hide share toast
   useEffect(() => {
@@ -564,6 +566,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   };
 
   const handleMapLoad = () => {
+    setIsMapReady(true);
     if (!hasNotifiedMapLoaded.current && onMapLoaded) {
       hasNotifiedMapLoaded.current = true;
       onMapLoaded();
