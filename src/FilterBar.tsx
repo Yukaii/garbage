@@ -1,5 +1,6 @@
 import { Star, ChevronDown } from 'lucide-react';
 import TimeFilter, { type TimeFilterMode } from './TimeFilter';
+import { useI18n } from './i18n';
 
 interface FilterBarProps {
   timeFilterMode: TimeFilterMode;
@@ -26,6 +27,7 @@ export function FilterBar({
   starredCount,
   className = '',
 }: FilterBarProps) {
+  const { t } = useI18n();
   return (
     <div
       className={`w-full border-b border-neutral-200/80 bg-white/95 backdrop-blur-md dark:border-neutral-800/80 dark:bg-neutral-950/90 ${className}`}
@@ -68,7 +70,7 @@ export function FilterBar({
                 className={`h-3.5 w-3.5 ${showStarredOnly ? 'text-white' : 'text-amber-500'}`}
                 fill={showStarredOnly ? 'currentColor' : 'none'}
               />
-              <span>收藏</span>
+              <span>{t.filter.starred}</span>
               {starredCount > 0 && (
                 <span className={`tabular-nums ${showStarredOnly ? 'text-amber-100' : 'text-neutral-400 dark:text-neutral-500'}`}>
                   ({starredCount})
@@ -78,7 +80,7 @@ export function FilterBar({
             <button
               type="button"
               onClick={onToggleStarredList}
-              aria-label={isStarredListOpen ? '關閉收藏列表' : '開啟收藏列表'}
+              aria-label={isStarredListOpen ? t.filter.closeStarred : t.filter.openStarred}
               className={`
                 flex items-center justify-center px-2 transition-colors
                 ${

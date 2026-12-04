@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Route, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Eye, EyeOff, Layers, Locate } from 'lucide-react';
 import type { UnifiedTrashCollectionPoint } from './types';
 import { groupPointsIntoRoutes } from './api';
+import { useI18n } from './i18n';
 
 interface RouteSelectorProps {
   points: UnifiedTrashCollectionPoint[];
@@ -33,6 +34,7 @@ export default function RouteSelector({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [showVisibleOnly, setShowVisibleOnly] = useState(true); // Show visible routes by default
+  const { t } = useI18n();
 
   // Common map control buttons component
   // Render helpers, not components: defined inside the render, a component would get a new
@@ -45,8 +47,8 @@ export default function RouteSelector({
           type="button"
           onClick={onMapStyleToggle}
           className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 bg-white/95 text-neutral-700 shadow-md backdrop-blur-md transition-colors hover:border-neutral-300 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 ${className}`}
-          title={mapStyleType === 'street' ? '切換至衛星圖' : '切換至街道圖'}
-          aria-label={mapStyleType === 'street' ? '切換至衛星圖' : '切換至街道圖'}
+          title={mapStyleType === 'street' ? t.routes.toSatellite : t.routes.toStreet}
+          aria-label={mapStyleType === 'street' ? t.routes.toSatellite : t.routes.toStreet}
         >
           <Layers className="h-4 w-4" />
         </button>
@@ -63,8 +65,8 @@ export default function RouteSelector({
               ? 'cursor-wait opacity-60'
               : 'cursor-pointer hover:border-neutral-300 hover:bg-neutral-100 dark:hover:border-neutral-700 dark:hover:bg-neutral-800'
           } ${className}`}
-          title="定位到目前位置"
-          aria-label="定位到目前位置"
+          title={t.routes.locate}
+          aria-label={t.routes.locate}
         >
           <Locate className={`h-4 w-4 ${isLocating ? 'animate-pulse' : ''}`} />
         </button>
@@ -128,8 +130,8 @@ export default function RouteSelector({
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
           className="hidden md:flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 bg-white/95 text-neutral-700 shadow-md backdrop-blur-md transition-colors hover:border-neutral-300 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-800"
-          aria-label={isExpanded ? '收合路線列表' : '展開路線列表'}
-          title={isExpanded ? '收合路線列表' : '展開路線列表'}
+          aria-label={isExpanded ? t.routes.collapseList : t.routes.expandList}
+          title={isExpanded ? t.routes.collapseList : t.routes.expandList}
         >
           {isExpanded ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
@@ -146,10 +148,10 @@ export default function RouteSelector({
             <div className="mb-3 flex items-center gap-2">
               <Route className="h-4 w-4 text-neutral-700 dark:text-neutral-300" />
               <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                路線列表
+                {t.routes.listTitle}
               </h3>
               <span className="ml-auto rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-medium tabular-nums text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-                {routes.length} 條
+                {t.routes.routeCount(routes.length)}
               </span>
             </div>
             {/* Visibility Toggle */}
@@ -164,11 +166,11 @@ export default function RouteSelector({
             >
               {showVisibleOnly ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
               <span className="flex-1 text-left">
-                {showVisibleOnly ? '僅顯示畫面內路線' : '顯示全部路線'}
+                {showVisibleOnly ? t.routes.visibleOnly : t.routes.showAll}
               </span>
               {showVisibleOnly && viewportBounds && (
                 <span className="text-[11px] opacity-75">
-                  已隱藏 {allRoutes.length - routes.length} 條
+                  {t.routes.hiddenCount(allRoutes.length - routes.length)}
                 </span>
               )}
             </button>
@@ -201,7 +203,7 @@ export default function RouteSelector({
                       ? 'text-neutral-300 dark:text-neutral-600'
                       : 'text-neutral-500 dark:text-neutral-400'
                   }`}>
-                    {route.pointCount} 站
+                    {t.routes.stopCount(route.pointCount)}
                   </span>
                 </div>
                 <div className={`mt-0.5 truncate text-xs ${
@@ -209,7 +211,7 @@ export default function RouteSelector({
                     ? 'text-neutral-300 dark:text-neutral-600'
                     : 'text-neutral-500 dark:text-neutral-400'
                 }`}>
-                  {route.district} • {route.city}
+                  {route.district} · {t.cities[route.source] ?? route.city}
                 </div>
               </button>
             ))}
@@ -230,7 +232,7 @@ export default function RouteSelector({
           className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-neutral-200 bg-white/95 px-4 py-2 text-xs font-semibold text-neutral-900 shadow-lg backdrop-blur-md transition-colors hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-100 dark:hover:border-neutral-700 dark:hover:bg-neutral-800"
         >
           <Route className="h-4 w-4" />
-          <span>瀏覽路線</span>
+          <span>{t.routes.browse}</span>
           <ChevronUp className="h-4 w-4" />
         </button>
       )}
@@ -257,16 +259,16 @@ export default function RouteSelector({
                 <div className="flex items-center gap-2">
                   <Route className="h-4 w-4 text-neutral-700 dark:text-neutral-300" />
                   <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                    選擇路線
+                    {t.routes.selectTitle}
                   </h3>
                   <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-medium tabular-nums text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-                    {routes.length} 條
+                    {t.routes.routeCount(routes.length)}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsMobileOpen(false)}
-                  aria-label="關閉路線列表"
+                  aria-label={t.routes.closeList}
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
                 >
                   <ChevronDown className="h-4 w-4" />
@@ -284,11 +286,11 @@ export default function RouteSelector({
               >
                 {showVisibleOnly ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                 <span className="flex-1 text-left">
-                  {showVisibleOnly ? '僅顯示畫面內路線' : '顯示全部路線'}
+                  {showVisibleOnly ? t.routes.visibleOnly : t.routes.showAll}
                 </span>
                 {showVisibleOnly && viewportBounds && (
                   <span className="text-[11px] opacity-75">
-                    已隱藏 {allRoutes.length - routes.length} 條
+                    {t.routes.hiddenCount(allRoutes.length - routes.length)}
                   </span>
                 )}
               </button>
@@ -323,7 +325,7 @@ export default function RouteSelector({
                         ? 'text-neutral-300 dark:text-neutral-600'
                         : 'text-neutral-500 dark:text-neutral-400'
                     }`}>
-                      {route.pointCount} 站
+                      {t.routes.stopCount(route.pointCount)}
                     </span>
                   </div>
                   <div className={`mt-0.5 truncate text-xs ${
@@ -331,7 +333,7 @@ export default function RouteSelector({
                       ? 'text-neutral-300 dark:text-neutral-600'
                       : 'text-neutral-500 dark:text-neutral-400'
                   }`}>
-                    {route.district} • {route.city}
+                    {route.district} · {t.cities[route.source] ?? route.city}
                   </div>
                 </button>
               ))}

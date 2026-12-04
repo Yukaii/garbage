@@ -16,6 +16,7 @@ import {
   detectInitialLocale,
   LOCALE_LABELS,
   LOCALE_OG,
+  LOCALE_SLUGS,
   localeFromPath,
   localePath,
   SUPPORTED_LOCALES,
@@ -131,6 +132,8 @@ export default function WelcomeApp() {
   );
 
   const copy = COPY[locale];
+  // Open the map in the language this page is shown in
+  const mapHref = locale === 'zh-TW' ? '/' : `/?lang=${LOCALE_SLUGS[locale]}`;
 
   // Legacy `?lang=xx` links move to their `/welcome/<slug>/` page
   useEffect(() => {
@@ -203,6 +206,12 @@ export default function WelcomeApp() {
 
   const handleSelectLocale = (next: Locale) => {
     setLocale(next);
+    // A choice made here is the visitor's choice for the map too (same key the app reads)
+    try {
+      localStorage.setItem('locale', next);
+    } catch {
+      // Private mode: the choice lasts for this visit only
+    }
     const nextUrl = buildUrlWithLocale(window.location.href, next);
     if (nextUrl !== window.location.href) {
       window.history.pushState(null, '', nextUrl);
@@ -223,7 +232,7 @@ export default function WelcomeApp() {
       <header className="sticky top-0 z-40 border-b border-[var(--w-border)] bg-[var(--w-bg)]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-6">
           <a
-            href="/"
+            href={mapHref}
             className="inline-flex items-center gap-2 rounded-xl py-1 text-base font-black tracking-tight text-[var(--w-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
           >
             <BrandTruckIcon />
@@ -272,7 +281,7 @@ export default function WelcomeApp() {
 
             {/* Quick open map button */}
             <a
-              href="/"
+              href={mapHref}
               className="hidden items-center gap-1.5 rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-extrabold text-amber-300 transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:bg-amber-400 dark:text-stone-950 dark:hover:bg-amber-300 sm:inline-flex"
             >
               <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -305,7 +314,7 @@ export default function WelcomeApp() {
 
               <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                 <a
-                  href="/"
+                  href={mapHref}
                   className="zine-button-primary inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-black sm:text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
                 >
                   <MapIcon className="h-5 w-5" aria-hidden="true" />
@@ -430,7 +439,7 @@ export default function WelcomeApp() {
                 </p>
               </div>
               <a
-                href="/"
+                href={mapHref}
                 className="inline-flex shrink-0 items-center gap-1.5 text-sm font-extrabold text-teal-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:text-teal-300"
               >
                 <span>{copy.cities.mapCta}</span>
@@ -534,7 +543,7 @@ export default function WelcomeApp() {
               </p>
               <div className="mt-7 flex justify-center">
                 <a
-                  href="/"
+                  href={mapHref}
                   className="zine-button-primary inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                 >
                   <MapIcon className="h-5 w-5" aria-hidden="true" />
@@ -557,7 +566,7 @@ export default function WelcomeApp() {
             </div>
             <nav aria-label={copy.footer.navLabel} className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold">
               <a
-                href="/"
+                href={mapHref}
                 className="hover:text-[var(--w-ink)] hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
               >
                 {copy.footer.openMap}

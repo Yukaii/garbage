@@ -128,17 +128,6 @@ export function getTimeDifferenceInMinutes(targetTime: string, currentMinutes: n
   return targetMinutes - currentMinutes;
 }
 
-// Format time difference as human-readable string
-export function formatTimeDifference(minutes: number): string {
-  if (minutes < 0) return '已結束';
-  if (minutes === 0) return '現在';
-  if (minutes < 60) return `${minutes} 分鐘後`;
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (mins === 0) return `${hours} 小時後`;
-  return `${hours} 小時 ${mins} 分鐘後`;
-}
-
 export type TimeStatus = 'active' | 'upcoming' | 'past';
 
 /** A stop's status today: its time status, or 'off' when it isn't served on this weekday. */

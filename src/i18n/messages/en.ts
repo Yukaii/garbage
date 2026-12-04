@@ -1,0 +1,252 @@
+import type { Messages } from './zh-TW';
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export const en: Messages = {
+  appName: 'Garbage Truck Map',
+  cities: {
+    taipei: 'Taipei',
+    'new-taipei': 'New Taipei',
+    taichung: 'Taichung',
+    kaohsiung: 'Kaohsiung',
+    changhua: 'Changhua',
+    yunlin: 'Yunlin',
+  },
+  collectionTypes: {
+    garbage: 'General garbage',
+    recycling: 'Recycling',
+    foodscraps: 'Food scraps',
+  },
+  weekday: (isoWeekday: number) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][isoWeekday - 1] ?? '?',
+
+  status: {
+    active: 'Collecting now',
+    upcoming: 'Coming up',
+    past: 'Done for today',
+    off: 'Off today',
+  },
+  countdown: {
+    hour: 'h',
+    minute: 'min',
+    arrive: { before: 'Arrives in', after: '' },
+    leave: { before: 'Leaves in', after: '' },
+    leavingNow: 'Leaving now',
+    next: (day: string) => `Next: ${day}`,
+    leftToday: 'Already left',
+    noServiceToday: 'No collection today',
+  },
+
+  app: {
+    loadError: "Couldn't load garbage truck data. Check your connection or try again later.",
+    loadingMap: 'Loading map and stops…',
+    retry: 'Retry',
+    cityLoadFailed: (cities: string) => `Couldn't load data for ${cities}`,
+    loadingCities: 'Loading city data…',
+    unsupportedTitle: 'No data for this area yet',
+    unsupportedBody: (cities: string) => `Currently covers ${cities}. Want another city?`,
+    requestCity: 'Request a city on GitHub',
+    requestCityIssueTitle: 'City request',
+    requestCityIssueBody: 'City I would like supported: ',
+    ad: 'Ad',
+    dataSource: 'Source: open data from city and county governments and the Ministry of Environment',
+    dataUpdatedAt: (date: string) => `, updated ${date}`,
+    dataDisclaimer: ' (actual times may vary).',
+    readMore: 'Learn more',
+    buyCoffee: 'Buy me a coffee',
+    reportIssue: 'Report a problem',
+  },
+
+  navbar: {
+    searchPlaceholder: 'District, street, route (Chinese)…',
+    clearSearch: 'Clear search',
+    cancel: 'Cancel',
+    search: 'Search',
+    selectCity: 'Choose city',
+    openMenu: 'Open menu',
+  },
+
+  menu: {
+    lightMode: 'Light mode',
+    darkMode: 'Dark mode',
+    about: 'About',
+    learnAboutTrucks: 'Garbage truck guide',
+    reportIssue: 'Report a problem',
+    buyCoffee: 'Buy me a coffee',
+    language: 'Language',
+  },
+
+  filter: {
+    starred: 'Starred',
+    openStarred: 'Open starred stops',
+    closeStarred: 'Close starred stops',
+    all: 'All',
+    now: 'Now',
+    within30min: 'Next 30 min',
+    within1h: 'Next 1 hr',
+    within3h: 'Next 3 hr',
+    currentTime: (time: string) => `Now: ${time}`,
+    activeCount: (count: number) => `${plural(count, 'stop', 'stops')} collecting`,
+  },
+
+  routes: {
+    toSatellite: 'Satellite view',
+    toStreet: 'Street map',
+    locate: 'Go to my location',
+    expandList: 'Show route list',
+    collapseList: 'Hide route list',
+    listTitle: 'Routes',
+    selectTitle: 'Choose a route',
+    routeCount: (count: number) => plural(count, 'route', 'routes'),
+    visibleOnly: 'Only routes on screen',
+    showAll: 'All routes',
+    hiddenCount: (count: number) => `${count} hidden`,
+    stopCount: (count: number) => plural(count, 'stop', 'stops'),
+    browse: 'Routes',
+    closeList: 'Close route list',
+  },
+
+  route: {
+    departsAt: (time: string) => `Starts at ${time}`,
+    finished: (count: number) => (count === 1 ? '1 stop done' : `All ${count} stops done`),
+    atStop: (stop: number, village: string) => (village ? `At stop ${stop}, ${village}` : `At stop ${stop}`),
+    headingTo: (stop: number, minutes: number) => `Heading to stop ${stop} · ~${minutes} min`,
+    summary: (district: string, stops: number, from: string, to: string) =>
+      `${district} · ${plural(stops, 'stop', 'stops')} · ${from}–${to}`,
+    offTodayNext: (day: string) => `No collection today · Next: ${day}`,
+    offToday: 'No collection today',
+    close: 'Close route',
+    truckRow: (summary: string) => `Truck · ${summary}`,
+    starred: 'Starred',
+    collecting: 'Collecting',
+    minutesAway: (minutes: number) => `in ${minutes} min`,
+    stopsTitle: 'Stops',
+    hidePassed: 'Hide passed',
+    expandAll: 'Show all stops',
+    collapse: 'Collapse stops',
+    allStops: (count: number) => `All ${count}`,
+  },
+
+  stop: {
+    arriveLeave: (arrive: string, leave: string) => `Arrives ${arrive} · Leaves ${leave}`,
+    position: (stop: number, total: number) => `#${stop}/${total}`,
+    pinLabel: (stop: number, village: string, time: string) => [`Stop ${stop}`, village, time].filter(Boolean).join(', '),
+    viewRoute: 'View route',
+    navigate: 'Directions',
+    star: 'Star this stop',
+    unstar: 'Unstar',
+    share: 'Share this stop',
+    noGeolocation: "Your browser doesn't support location.",
+    locateFailed: "Couldn't get your location. Check that location access is allowed for this site.",
+  },
+
+  starred: {
+    title: 'Starred stops',
+    close: 'Close starred stops',
+    empty: 'No starred stops yet',
+    emptyHint: 'Tap a stop on the map, then the star, to save it here',
+    truckHeadingHere: 'Truck is on its way here',
+    truckAt: (truckStop: number, thisStop: number) => `Truck at stop ${truckStop} · this is stop ${thisStop}`,
+    truckHeading: (truckStop: number, thisStop: number) => `Truck heading to stop ${truckStop} · this is stop ${thisStop}`,
+  },
+
+  share: {
+    copied: 'Link copied',
+    copyFailed: "Couldn't copy the link",
+    title: 'Garbage Truck Map · Stop',
+    text: (pointName: string) => `Garbage truck stop: ${pointName}`,
+    shared: 'Shared',
+    cancelled: 'Sharing canceled',
+  },
+
+  reload: {
+    offlineReady: 'Ready for offline use: you can view stops without a connection.',
+    updateAvailable: 'A new version is available. Reload to update.',
+    updateNow: 'Update now',
+    close: 'Close',
+  },
+
+  install: {
+    close: 'Close install prompt',
+    title: 'Add to home screen',
+    subtitle: 'Opens like an app and works offline',
+    benefitLaunch: 'One tap from your home screen, no browser needed',
+    benefitOffline: 'Data is cached, so schedules work offline',
+    benefitFullscreen: 'Full-screen map for a clearer view',
+    installing: 'Installing…',
+    install: 'Install',
+    later: 'Not now',
+    supported: 'Works in Chrome, Edge and Samsung Internet on Android',
+  },
+
+  about: {
+    label: 'About',
+    intro: (cities: string) =>
+      `Garbage and recycling truck stops, routes and arrival times for ${cities}, so you know when to take the trash out.`,
+    welcomeLink: 'Getting started (繁中 / EN / 日本語 / 한국어)',
+    close: 'Close About',
+    statLoaded: (count: string) => `${count} stops loaded`,
+    statActive: (count: string) => `${count} collecting now`,
+    statUpcoming: (count: string) => `${count} coming up`,
+    statOffline: 'Works offline · Dark mode',
+    featuresTitle: 'Features',
+    features: [
+      {
+        title: 'Six cities & counties, updated weekly',
+        body: 'Open data from city and county governments and the Ministry of Environment is synced every week, covering more than 80,000 stops.',
+      },
+      {
+        title: 'Filter by arrival time',
+        body: 'Filter by Now, Next 30 min, Next 1 hr or Next 3 hr to see which trucks are collecting or on their way.',
+      },
+      {
+        title: 'Search, star and share',
+        body: 'Search by district, village, street or route (in Chinese, matching the official data). Star the stops you use, and copy a link to share with family or neighbors.',
+      },
+      {
+        title: 'Install as an app · Works offline',
+        body: 'Includes light/dark mode and a satellite view. Add it to your home screen to use it like an app, even offline.',
+      },
+    ],
+    howTitle: 'How to use it',
+    howSteps: (cities: string) => [
+      `Choose your city (${cities}), or tap the location button on the left of the map to jump to where you are.`,
+      'Search for your district, village, street or route in Chinese (e.g. 大安區) to find stops near home.',
+      'Use the time filters to see trucks that are collecting now or arriving soon.',
+      'Tap a stop to see when the truck arrives and leaves, get Google Maps directions, star it or share a link.',
+      'Tap "View route" on a stop, or open the route list, to see every stop in order and where the truck should be.',
+    ],
+    sourcesTitle: 'Data sources and updates',
+    sourcesBody:
+      "This site combines open data from city and county governments and the Ministry of Environment's Environmental Management Administration, used under Taiwan's Open Government Data License. GitHub Actions checks for updates every week and redeploys when the data changes. Some stops in Taichung, Kaohsiung, Changhua and Yunlin are geocoded with the Ministry of the Interior's TGOS service for more accurate positions on the map.",
+    sources: {
+      taipei: 'Taipei City open data: garbage truck collection points',
+      'new-taipei': 'New Taipei City open data: garbage and recycling truck routes',
+      taichung: 'Taichung City open data: scheduled garbage collection points',
+      kaohsiung: 'Kaohsiung City open data: garbage truck routes and stops',
+      changhua: 'Ministry of Environment, national garbage truck route search: Changhua County',
+      yunlin: 'Ministry of Environment, national garbage truck route search: Yunlin County',
+    },
+    tgos: 'Ministry of the Interior TGOS: geocoding service',
+    tgosNote: '(address coordinates for Taichung, Kaohsiung, Changhua and Yunlin)',
+    updatedAt: (date: string) => `(updated ${date})`,
+    faqTitle: 'FAQ',
+    faq: [
+      {
+        q: 'How often is the data updated? Are the times accurate?',
+        a: "The data is synced from official open data every week. Trucks can run a few minutes early or late depending on traffic, weather and how much there is to collect, so it's best to be at the stop a little early. The truck's position on the map is estimated from the timetable, not live GPS.",
+      },
+      {
+        q: 'Does it work offline? Can it notify me when the truck is coming?',
+        a: "After you add the site to your home screen, city data is cached in the background, so stops and schedules work without a connection. You can star the stops you use for quick access. Arrival notifications aren't supported yet, though they may come in a future version.",
+      },
+    ],
+    authorsTitle: 'Author and contributors',
+    author: 'Author:',
+    contributors: 'Contributors:',
+    supportTitle: 'Support this project',
+    reportPrompt: 'Found a wrong stop, or want another city supported? Let us know on GitHub.',
+    reportLink: 'Report on GitHub',
+    supportBody:
+      'If this saved you from chasing the garbage truck, consider buying the author a coffee! Your support keeps the site maintained and helps add more cities.',
+  },
+};

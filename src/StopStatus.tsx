@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import type { UnifiedTrashCollectionPoint } from './types';
 import { formatTime, getPointStatus, getTimeDifferenceInMinutes, type PointStatus } from './api';
 import { nextServiceDay } from './cities/schedule';
-import { weekdayLabel, type TaipeiClock } from './utils/taipeiTime';
+import type { TaipeiClock } from './utils/taipeiTime';
+import { useI18n } from './i18n';
 
 export const STATUS_COLORS: Record<PointStatus, string> = {
   active: '#22c55e',
@@ -11,15 +12,9 @@ export const STATUS_COLORS: Record<PointStatus, string> = {
   off: '#a3a3a3',
 };
 
-export const STATUS_TEXT: Record<PointStatus, string> = {
-  active: '收運中',
-  upcoming: '即將抵達',
-  past: '已結束',
-  off: '今日停收',
-};
-
 /** Coloured dot plus status label; the dot pulses while the truck is at the stop. */
 export function StatusLabel({ status }: { status: PointStatus }) {
+  const { t } = useI18n();
   const color = STATUS_COLORS[status];
   return (
     <span className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color }}>
@@ -32,36 +27,40 @@ export function StatusLabel({ status }: { status: PointStatus }) {
         )}
         <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
       </span>
-      <span>{STATUS_TEXT[status]}</span>
+      <span>{t.status[status]}</span>
     </span>
   );
 }
 
 const SIZES = {
-  lg: { digits: 'text-[28px]', unit: 'ml-0.5 mr-1.5 text-sm', suffix: 'text-sm', text: 'text-xl' },
-  sm: { digits: 'text-lg', unit: 'ml-0.5 mr-1 text-xs', suffix: 'text-xs', text: 'text-sm' },
+  lg: { digits: 'text-[28px]', unit: 'ml-0.5 text-sm', gap: 'mr-1.5', suffix: 'text-sm', text: 'text-xl' },
+  sm: { digits: 'text-lg', unit: 'ml-0.5 text-xs', gap: 'mr-1', suffix: 'text-xs', text: 'text-sm' },
 };
 
-/** "2 小時 17 分 後抵達", units set smaller than the digits. */
-function Countdown({ minutes, suffix, size }: { minutes: number; suffix: string; size: keyof typeof SIZES }) {
+/** "2小時 17分 後抵達" / "Arrives in 2h 17min": units and wording set smaller than the digits. */
+function Countdown({ minutes, kind, size }: { minutes: number; kind: 'arrive' | 'leave'; size: keyof typeof SIZES }) {
+  const { t } = useI18n();
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   const unit = `${SIZES[size].unit} font-semibold`;
+  const words = `${SIZES[size].suffix} font-medium text-neutral-500 dark:text-neutral-400`;
+  const { before, after } = t.countdown[kind];
   return (
     <span>
+      {before && <span className={`${words} ${SIZES[size].gap}`}>{before}</span>}
       {hours > 0 && (
         <>
           {hours}
-          <span className={unit}>小時</span>
+          <span className={`${unit} ${SIZES[size].gap}`}>{t.countdown.hour}</span>
         </>
       )}
       {(mins > 0 || hours === 0) && (
         <>
           {mins}
-          <span className={unit}>分</span>
+          <span className={unit}>{t.countdown.minute}</span>
         </>
       )}
-      <span className={`${SIZES[size].suffix} font-medium text-neutral-500 dark:text-neutral-400`}>{suffix}</span>
+      {after && <span className={`${words} ml-1`}>{after}</span>}
     </span>
   );
 }
@@ -79,16 +78,17 @@ export function StopHeadline({
   clock: TaipeiClock;
   size?: keyof typeof SIZES;
 }) {
+  const { t } = useI18n();
   const status = getPointStatus(point, clock);
   const sizes = SIZES[size];
   const muted = `${sizes.text} text-neutral-600 dark:text-neutral-300`;
 
   let content: ReactNode;
   if (status === 'upcoming') {
-    content = <Countdown minutes={getTimeDifferenceInMinutes(point.arrivalTime, clock.minutes)} suffix="後抵達" size={size} />;
+    content = <Countdown minutes={getTimeDifferenceInMinutes(point.arrivalTime, clock.minutes)} kind="arrive" size={size} />;
   } else if (status === 'active') {
     const left = getTimeDifferenceInMinutes(point.departureTime, clock.minutes);
-    content = left > 0 ? <Countdown minutes={left} suffix="後離開" size={size} /> : <span className={sizes.text}>即將離開</span>;
+    content = left > 0 ? <Countdown minutes={left} kind="leave" size={size} /> : <span className={sizes.text}>{t.countdown.leavingNow}</span>;
   } else {
     // Stops without a weekly schedule (Taichung's today-only data) have no next day to show
     const nextDay = nextServiceDay(point.schedule, clock.weekday);
@@ -96,12 +96,12 @@ export function StopHeadline({
       <span className={muted}>
         {nextDay ? (
           <>
-            下次 {weekdayLabel(nextDay)} <span className="tabular-nums">{formatTime(point.arrivalTime)}</span>
+            {t.countdown.next(t.weekday(nextDay))} <span className="tabular-nums">{formatTime(point.arrivalTime)}</span>
           </>
         ) : status === 'past' ? (
-          '今日已離開'
+          t.countdown.leftToday
         ) : (
-          '今日不收運'
+          t.countdown.noServiceToday
         )}
       </span>
     );

@@ -14,8 +14,9 @@ import {
 import { useRouteGeometry } from './hooks/useRouteGeometry';
 import { positionOnRoute, snapStopsToLine, type StopSnap } from './utils/routeLine';
 import type { TaipeiClock } from './utils/taipeiTime';
-import { COLLECTION_TYPE_LABELS, nextServiceDay, typesOn } from './cities/schedule';
-import { weekdayLabel } from './utils/taipeiTime';
+import { nextServiceDay, typesOn } from './cities/schedule';
+import { useI18n } from './i18n';
+import { localizeMapLabels } from './utils/mapLabels';
 import { Navigation, Route, X, Star, Share2, ChevronRight } from 'lucide-react';
 import RouteSelector from './RouteSelector';
 import RouteTimeline, { isStopPassed, truckSummary } from './RouteTimeline';
@@ -76,6 +77,7 @@ const MIN_LABEL_ZOOM_MOBILE = 17;
 
 export default function MapComponent({ points, darkMode, onMapLoaded, selectedRoute, onRouteSelect, onViewportChange, clock, starredPointIds = [], onToggleStar, isStarredListOpen = false, onCloseStarredList, allPoints = [] }: MapComponentProps) {
   const isDesktop = useIsDesktop();
+  const { t, locale } = useI18n();
   const mapRef = useRef<MapRef>(null);
   const [popupInfo, setPopupInfo] = useState<UnifiedTrashCollectionPoint | null>(null);
   const [mapStyleType, setMapStyleType] = useState<MapStyleType>('street');
@@ -165,6 +167,19 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     }
   }, [points, flyToPoint, isMapReady]);
 
+  // Base-map place and street names in the app's language, re-applied whenever the style reloads
+  // (dark/light switch, satellite and back)
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!map || !isMapReady) return;
+    const apply = () => localizeMapLabels(map, locale);
+    if (map.isStyleLoaded()) apply();
+    map.on('style.load', apply);
+    return () => {
+      map.off('style.load', apply);
+    };
+  }, [isMapReady, locale]);
+
   // Auto-hide share toast
   useEffect(() => {
     if (shareToast) {
@@ -210,7 +225,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   const routeOffDayText = (() => {
     if (!isRouteOffToday) return undefined;
     const nextDay = nextServiceDay(routeStops[0].schedule, clock.weekday);
-    return nextDay ? `今日停收 · 下次${weekdayLabel(nextDay)}` : '今日停收';
+    return nextDay ? t.route.offTodayNext(t.weekday(nextDay)) : t.route.offToday;
   })();
   const [sheetHeight, setSheetHeight] = useState(0);
 
@@ -453,13 +468,13 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
   // Handle sharing a point
   const handleShare = useCallback(async (point: UnifiedTrashCollectionPoint) => {
-    const pointName = `${point.district} - ${point.village} (${point.location})`;
-    const result = await sharePoint(point.id, pointName);
+    const pointName = `${[point.district, point.village].filter(Boolean).join(' ')} (${point.location})`;
+    const result = await sharePoint(point.id, pointName, t.share);
     setShareToast({
       message: result.message,
       type: result.success ? 'success' : 'error',
     });
-  }, []);
+  }, [t]);
 
   const handleMapClick = (event: any) => {
     const features = event.features;
@@ -542,7 +557,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   // Handle geolocation
   const handleLocate = () => {
     if (!navigator.geolocation) {
-      alert('你的瀏覽器不支援定位功能');
+      alert(t.stop.noGeolocation);
       return;
     }
 
@@ -561,7 +576,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       },
       (error) => {
         console.error('定位錯誤:', error);
-        alert('無法取得目前位置，請確認已開啟瀏覽器的定位權限');
+        alert(t.stop.locateFailed);
         setIsLocating(false);
       },
       {
@@ -742,7 +757,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                   e.stopPropagation();
                   setPopupInfo(point);
                 }}
-                aria-label={`第 ${index + 1} 站 ${point.village} ${formatTime(point.arrivalTime)}`}
+                aria-label={t.stop.pinLabel(index + 1, point.village, formatTime(point.arrivalTime))}
                 className={`flex cursor-pointer items-center justify-center rounded-full font-bold tabular-nums shadow-md ${
                   isNext || isTruckHere ? 'h-7 w-7 text-xs' : 'h-[22px] w-[22px] text-[10px]'
                 } ${
@@ -801,7 +816,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                   pointerEvents: 'auto',
                 }}
               >
-                {formatTime(point.arrivalTime)} - {formatTime(point.departureTime)}
+                {formatTime(point.arrivalTime)} – {formatTime(point.departureTime)}
               </div>
             </div>
           </Marker>
@@ -847,7 +862,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                 </div>
 
                 <div className="mt-1.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-400">
-                  {arrival} 抵達 · {departure} 離開
+                  {t.stop.arriveLeave(arrival, departure)}
                 </div>
               </div>
 
@@ -862,16 +877,16 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                     <>
                       <span className="flex min-w-0 items-center gap-1.5">
                         <Route className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-                        <span className="truncate font-semibold text-neutral-900 dark:text-neutral-100">{popupInfo.route}</span>
+                        <span className="min-w-0 truncate font-semibold text-neutral-900 dark:text-neutral-100">{popupInfo.route}</span>
                         {route.index >= 0 && (
                           <span className="shrink-0 text-neutral-500 tabular-nums dark:text-neutral-400">
-                            · 第 {route.index + 1} 站 / {route.stops.length}
+                            · {t.stop.position(route.index + 1, route.stops.length)}
                           </span>
                         )}
                       </span>
                       {onRouteSelect && !isRouteShown && (
                         <span className="flex shrink-0 items-center text-[11px] text-neutral-500 dark:text-neutral-400">
-                          查看路線
+                          {t.stop.viewRoute}
                           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       )}
@@ -898,7 +913,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {todaysTypes.map(type => (
                       <span key={type} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${TYPE_CHIP_CLASSES[type]}`}>
-                        {COLLECTION_TYPE_LABELS[type]}
+                        {t.collectionTypes[type]}
                       </span>
                     ))}
                   </div>
@@ -913,7 +928,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                     className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3 text-xs font-semibold text-white no-underline transition-colors outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white dark:focus-visible:ring-neutral-500 dark:focus-visible:ring-offset-neutral-900"
                   >
                     <Navigation className="h-3.5 w-3.5" />
-                    <span>導航</span>
+                    <span>{t.stop.navigate}</span>
                   </a>
                   {onToggleStar && (
                     <button
@@ -924,8 +939,8 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                           ? 'border-amber-500 bg-amber-500 text-white hover:bg-amber-600'
                           : 'border-neutral-200 bg-transparent text-neutral-600 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-600 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-amber-500/60 dark:hover:bg-amber-950/40 dark:hover:text-amber-400'
                       }`}
-                      title={isPointStarred ? '取消收藏' : '收藏此站點'}
-                      aria-label={isPointStarred ? '取消收藏' : '收藏此站點'}
+                      title={isPointStarred ? t.stop.unstar : t.stop.star}
+                      aria-label={isPointStarred ? t.stop.unstar : t.stop.star}
                       aria-pressed={isPointStarred}
                     >
                       <Star className="h-4 w-4" fill={isPointStarred ? 'currentColor' : 'none'} />
@@ -935,8 +950,8 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                     type="button"
                     onClick={() => handleShare(popupInfo)}
                     className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 bg-transparent text-neutral-600 transition-colors outline-none hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
-                    title="分享此站點"
-                    aria-label="分享此站點"
+                    title={t.stop.share}
+                    aria-label={t.stop.share}
                   >
                     <Share2 className="h-4 w-4" />
                   </button>
@@ -982,7 +997,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
             {/* Where it's headed, same wording as the route header */}
             <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-lg bg-green-600 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow-md">
-              {routeTruck && truckSummary(routeStops, routeTruck, currentTimeMinutes)}
+              {routeTruck && truckSummary(routeStops, routeTruck, currentTimeMinutes, t)}
             </div>
           </div>
         </Marker>
@@ -1056,7 +1071,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
             <div className="flex items-center gap-2">
               <Star className="h-4 w-4 text-amber-500" fill="currentColor" />
               <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                收藏站點
+                {t.starred.title}
               </h3>
               <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-xs font-medium tabular-nums text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
                 {starredPoints.length}
@@ -1065,7 +1080,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
             <button
               type="button"
               onClick={onCloseStarredList}
-              aria-label="關閉收藏列表"
+              aria-label={t.starred.close}
               className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
             >
               <X className="h-4 w-4" />
@@ -1077,10 +1092,10 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <Star className="mb-3 h-10 w-10 text-neutral-300 dark:text-neutral-700" />
                 <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
-                  尚未收藏任何站點
+                  {t.starred.empty}
                 </p>
                 <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
-                  點選地圖上的站標並按星號即可加入收藏
+                  {t.starred.emptyHint}
                 </p>
               </div>
             ) : (
@@ -1132,8 +1147,8 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                         </div>
                         <p className="m-0 mt-1 text-[10px] text-neutral-500 tabular-nums dark:text-neutral-400">
                           {truckIndex === route.index
-                            ? '車正前往這站'
-                            : `車${route.truck?.atStop ? '在' : '往'}第 ${truckIndex + 1} 站 · 這站是第 ${route.index + 1} 站`}
+                            ? t.starred.truckHeadingHere
+                            : (route.truck?.atStop ? t.starred.truckAt : t.starred.truckHeading)(truckIndex + 1, route.index + 1)}
                         </p>
                       </>
                     )}

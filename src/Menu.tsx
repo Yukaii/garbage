@@ -1,4 +1,4 @@
-import { Moon, Sun, Info, Coffee, Sparkles } from 'lucide-react';
+import { Moon, Sun, Info, Coffee, Sparkles, Languages } from 'lucide-react';
 
 // lucide-react 1.0 removed brand icons; this is GitHub's mark from Octicons (MIT)
 function GitHubMark({ className }: { className?: string }) {
@@ -9,6 +9,8 @@ function GitHubMark({ className }: { className?: string }) {
   );
 }
 import { useEffect, useRef } from 'react';
+import { useI18n } from './i18n';
+import { LOCALE_HTML_LANG, LOCALE_LABELS, SUPPORTED_LOCALES } from './i18n/locales';
 
 interface MenuProps {
   isOpen: boolean;
@@ -28,6 +30,7 @@ export function Menu({
   onSupportClick,
 }: MenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const { t, locale, setLocale } = useI18n();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -65,7 +68,7 @@ export function Menu({
           ) : (
             <Moon className="h-4 w-4 text-neutral-500 dark:text-neutral-400" />
           )}
-          {darkMode ? '切換亮色模式' : '切換深色模式'}
+          {darkMode ? t.menu.lightMode : t.menu.darkMode}
         </button>
 
         <button
@@ -77,16 +80,16 @@ export function Menu({
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
         >
           <Info className="h-4 w-4 text-neutral-500 dark:text-neutral-400" />
-          關於本站
+          {t.menu.about}
         </button>
 
         <a
-          href="/welcome/"
+          href={`/welcome/${locale.toLowerCase()}/`}
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
           onClick={onClose}
         >
           <Sparkles className="h-4 w-4 text-neutral-500 dark:text-neutral-400" aria-hidden="true" />
-          認識台灣垃圾車
+          {t.menu.learnAboutTrucks}
         </a>
 
         <div className="my-1.5 h-px bg-neutral-200/80 dark:bg-neutral-800" />
@@ -99,7 +102,7 @@ export function Menu({
           onClick={onClose}
         >
           <GitHubMark className="h-4 w-4 text-neutral-500 dark:text-neutral-400" />
-          回報問題
+          {t.menu.reportIssue}
         </a>
 
         <button
@@ -115,8 +118,37 @@ export function Menu({
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-amber-600 transition-colors hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/40"
         >
           <Coffee className="h-4 w-4" />
-          請我喝咖啡
+          {t.menu.buyCoffee}
         </button>
+
+        <div className="my-1.5 h-px bg-neutral-200/80 dark:bg-neutral-800" />
+
+        {/* Language: four short labels in one row, each in its own language */}
+        <fieldset className="m-0 border-0 px-3 pt-1 pb-1.5">
+          <legend className="mb-1.5 flex items-center gap-1.5 p-0 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+            <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+            {t.menu.language}
+          </legend>
+          <div className="grid grid-cols-4 gap-1">
+            {SUPPORTED_LOCALES.map(option => (
+              <button
+                key={option}
+                type="button"
+                lang={LOCALE_HTML_LANG[option]}
+                onClick={() => setLocale(option)}
+                aria-pressed={option === locale}
+                title={LOCALE_LABELS[option].native}
+                className={`h-8 cursor-pointer rounded-md text-xs font-medium transition-colors ${
+                  option === locale
+                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                    : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                }`}
+              >
+                {LOCALE_LABELS[option].short}
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </div>
     </div>
   );

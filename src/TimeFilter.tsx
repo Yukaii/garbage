@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { getCurrentTimeFormatted } from './api';
+import { useI18n } from './i18n';
 
 export type TimeFilterMode = 'all' | 'now' | '30min' | '1hour' | '3hours';
 
@@ -19,6 +20,7 @@ export default function TimeFilter({
   compact = false 
 }: TimeFilterProps) {
   const [currentTime, setCurrentTime] = useState(getCurrentTimeFormatted());
+  const { t } = useI18n();
 
   useEffect(() => {
     // Update current time every 30 seconds
@@ -30,11 +32,11 @@ export default function TimeFilter({
   }, []);
 
   const filters: { mode: TimeFilterMode; label: string; count?: number }[] = [
-    { mode: 'all', label: '全部' },
-    { mode: 'now', label: '現在', count: activeCount },
-    { mode: '30min', label: '30 分鐘內' },
-    { mode: '1hour', label: '1 小時內' },
-    { mode: '3hours', label: '3 小時內' },
+    { mode: 'all', label: t.filter.all },
+    { mode: 'now', label: t.filter.now, count: activeCount },
+    { mode: '30min', label: t.filter.within30min },
+    { mode: '1hour', label: t.filter.within1h },
+    { mode: '3hours', label: t.filter.within3h },
   ];
 
   return (
@@ -43,11 +45,11 @@ export default function TimeFilter({
         <div className="flex items-center gap-2 text-sm">
           <Clock className="h-4 w-4 text-neutral-500 dark:text-neutral-400" />
           <span className="font-medium text-neutral-900 dark:text-neutral-100">
-            目前時間：{currentTime}
+            {t.filter.currentTime(currentTime)}
           </span>
           {activeCount > 0 && (
             <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-950/60 dark:text-green-400">
-              {activeCount} 站收運中
+              {t.filter.activeCount(activeCount)}
             </span>
           )}
         </div>

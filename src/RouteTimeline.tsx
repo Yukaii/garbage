@@ -2,17 +2,18 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Route, Star, Truck, X } from 'lucide-react';
 import type { UnifiedTrashCollectionPoint } from './types';
 import { formatTime, getTimeDifferenceInMinutes, type truckStop } from './api';
+import { type Messages, useI18n } from './i18n';
 
 export type TruckStop = NonNullable<ReturnType<typeof truckStop>>;
 
-/** "前往第 11 站 · 約 10 分", "在第 10 站", "16:30 發車", "已收完 21 站". */
-export function truckSummary(stops: UnifiedTrashCollectionPoint[], truck: TruckStop, currentMinutes: number): string {
+/** "前往第 11 站 · 約 10 分", "在第 10 站", "16:30 發車", "已收完 21 站" (in the current language). */
+export function truckSummary(stops: UnifiedTrashCollectionPoint[], truck: TruckStop, currentMinutes: number, t: Messages): string {
   const target = stops[truck.index];
-  if (truck.status === 'before') return `${formatTime(stops[0].arrivalTime)} 發車`;
-  if (truck.status === 'after') return `已收完 ${stops.length} 站`;
-  if (truck.atStop) return `在第 ${truck.index + 1} 站 ${target.village}`;
+  if (truck.status === 'before') return t.route.departsAt(formatTime(stops[0].arrivalTime));
+  if (truck.status === 'after') return t.route.finished(stops.length);
+  if (truck.atStop) return t.route.atStop(truck.index + 1, target.village);
   const minutes = Math.max(1, getTimeDifferenceInMinutes(target.arrivalTime, currentMinutes));
-  return `前往第 ${truck.index + 1} 站 · 約 ${minutes} 分`;
+  return t.route.headingTo(truck.index + 1, minutes);
 }
 
 /** Whether the truck has already left this stop today. */
@@ -51,6 +52,7 @@ export default function RouteTimeline({
   onStopClick,
   onSheetHeightChange,
 }: RouteTimelineProps) {
+  const { t } = useI18n();
   const [isExpanded, setIsExpanded] = useState(false);
   const [hidePassed, setHidePassed] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -61,7 +63,7 @@ export default function RouteTimeline({
   const last = stops[stops.length - 1];
   const truckIndex = truck?.index ?? 0;
   const progress = !truck ? 0 : truck.status === 'after' ? 1 : truck.status === 'before' ? 0 : truckIndex / Math.max(1, stops.length - 1);
-  const summary = truck ? truckSummary(stops, truck, currentMinutes) : (offDayText ?? '今日不收運');
+  const summary = truck ? truckSummary(stops, truck, currentMinutes, t) : (offDayText ?? t.route.offToday);
   const isMoving = truck?.status === 'active';
 
   // Open the list where the truck is, not at stop 1
@@ -93,14 +95,14 @@ export default function RouteTimeline({
         <div className="min-w-0 flex-1">
           <h3 className="m-0 truncate text-sm leading-tight font-semibold text-neutral-900 dark:text-neutral-100">{first.route}</h3>
           <p className="m-0 mt-0.5 truncate text-xs text-neutral-500 tabular-nums dark:text-neutral-400">
-            {first.district} · {stops.length} 站 · {formatTime(first.arrivalTime)}–{formatTime(last.departureTime)}
+            {t.route.summary(first.district, stops.length, formatTime(first.arrivalTime), formatTime(last.departureTime))}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="-mt-0.5 -mr-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
-          aria-label="取消選取路線"
+          aria-label={t.route.close}
         >
           <X className="h-4 w-4" />
         </button>
@@ -130,7 +132,7 @@ export default function RouteTimeline({
       >
         <Truck className="h-3 w-3" aria-hidden="true" />
       </span>
-      <span className="text-[11px] font-semibold text-green-700 dark:text-green-400">收運車 · {summary}</span>
+      <span className="text-[11px] font-semibold text-green-700 dark:text-green-400">{t.route.truckRow(summary)}</span>
     </div>
   );
 
@@ -184,16 +186,16 @@ export default function RouteTimeline({
           <span className={`min-w-0 ${passed ? 'opacity-55' : ''}`}>
             <span className="flex items-center gap-1 text-[13px] leading-tight font-semibold text-neutral-900 dark:text-neutral-100">
               <span className="truncate">{stop.village || stop.district}</span>
-              {isStarred && <Star className="h-3 w-3 shrink-0 text-amber-500" fill="currentColor" aria-label="已收藏" />}
+              {isStarred && <Star className="h-3 w-3 shrink-0 text-amber-500" fill="currentColor" aria-label={t.route.starred} />}
             </span>
             <span className="mt-0.5 block truncate text-[11px] text-neutral-500 dark:text-neutral-400">{stop.location}</span>
           </span>
           <span className={`text-right tabular-nums ${passed ? 'opacity-55' : ''}`}>
             <span className="block text-xs font-semibold text-neutral-900 dark:text-neutral-100">{formatTime(stop.arrivalTime)}</span>
-            {isTruckHere && <span className="block text-[10px] font-semibold text-green-700 dark:text-green-400">收運中</span>}
+            {isTruckHere && <span className="block text-[10px] font-semibold text-green-700 dark:text-green-400">{t.route.collecting}</span>}
             {isNext && (
               <span className="block text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                {Math.max(1, getTimeDifferenceInMinutes(stop.arrivalTime, currentMinutes))} 分後
+                {t.route.minutesAway(Math.max(1, getTimeDifferenceInMinutes(stop.arrivalTime, currentMinutes)))}
               </span>
             )}
           </span>
@@ -207,7 +209,7 @@ export default function RouteTimeline({
   const listHeader = (
     <div className="flex items-center justify-between px-3.5 pt-1 pb-1.5">
       <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
-        停靠站 <span className="font-normal text-neutral-500 tabular-nums dark:text-neutral-400">{stops.length}</span>
+        {t.route.stopsTitle} <span className="font-normal text-neutral-500 tabular-nums dark:text-neutral-400">{stops.length}</span>
       </span>
       {(isDesktop || isExpanded) && truck && truck.index > 0 && (
         <button
@@ -220,7 +222,7 @@ export default function RouteTimeline({
               : 'border-neutral-200 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800'
           }`}
         >
-          隱藏已過站
+          {t.route.hidePassed}
         </button>
       )}
     </div>
@@ -257,7 +259,7 @@ export default function RouteTimeline({
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
           aria-expanded={isExpanded}
-          aria-label={isExpanded ? '收合停靠站' : '展開全部停靠站'}
+          aria-label={isExpanded ? t.route.collapse : t.route.expandAll}
           className="flex w-full cursor-pointer flex-col items-center pt-2 pb-1"
         >
           <span className="h-1 w-9 rounded-full bg-neutral-300 dark:bg-neutral-700" />
@@ -270,7 +272,7 @@ export default function RouteTimeline({
               onClick={() => setIsExpanded(true)}
               className="flex cursor-pointer items-center gap-0.5 text-[11px] text-neutral-500 dark:text-neutral-400"
             >
-              全部 {stops.length} 站 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.route.allStops(stops.length)} <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
           {isExpanded && (
@@ -278,7 +280,7 @@ export default function RouteTimeline({
               type="button"
               onClick={() => setIsExpanded(false)}
               className="ml-2 flex cursor-pointer items-center text-neutral-500 dark:text-neutral-400"
-              aria-label="收合停靠站"
+              aria-label={t.route.collapse}
             >
               <ChevronDown className="h-4 w-4" aria-hidden="true" />
             </button>
