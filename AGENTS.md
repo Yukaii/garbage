@@ -36,9 +36,13 @@ Keep these in sync when tools, cities, data fields or URLs change:
 - The site's JSON-LD `SearchAction` targets `?q=`, which `App.tsx` reads and writes; don't advertise URL parameters the app doesn't handle.
 - GitHub Pages deploy passes `include-hidden-files: true` so `/.well-known/` ships (artifact action v4+ drops dotfiles by default).
 
+## Languages
+
+The map app and `/welcome/` share `src/i18n/locales.ts` (zh-TW, en, ja, ko). App copy lives in `src/i18n/messages/<locale>.ts`; `zh-TW.ts` is the source and defines the `Messages` type the others must match, so a missing key is a type error. Components read it with `useI18n()`; non-React helpers take the messages as a parameter (`sharePoint`, `truckSummary`). The app's language comes from `?lang=`, then the saved choice (`localStorage.locale`, also written by `/welcome/`'s switcher), then the browser, then zh-TW; crawlers always get zh-TW so search results stay Chinese. Stop data (districts, villages, addresses, routes) stays in Chinese, and search only matches Chinese, which the en/ja/ko placeholders say. The footer's city-schedule links stay Chinese because those static pages are Chinese-only. Base-map labels follow the language via `src/utils/mapLabels.ts` (CARTO tiles carry `name:zh-Hant/en/ja/ko`); the satellite view's Esri labels can't be translated. `src/cities/schedule.ts`'s `COLLECTION_TYPE_LABELS` and `weekdayLabel` stay Chinese for the MCP and prerendered pages.
+
 ## React Compiler
 
-`vite.config.ts` runs React Compiler 1.0 (stable Babel build) over the app, so new code doesn't need `useMemo`/`useCallback`/`React.memo` for performance; existing ones stay (the compiler respects them) and can go when code is touched. Keep `@babel/core` on ^7: with Babel 8 the compiler (1.0) fails on ordinary destructuring defaults (`.github/dependabot.yml` ignores Babel major bumps; lift that when the compiler supports Babel 8). `@rolldown/plugin-babel` ^0.3 works with Babel 7 and is within plugin-react 6.3's peer range. Code the compiler can't analyze is left unmemoized, silently; check `COMPILER_REPORT=1 bun run build` after big component changes (currently 26 compiled, 3 skipped: `AdSense`, `InstallPrompt`, `useFavorites`).
+`vite.config.ts` runs React Compiler 1.0 (stable Babel build) over the app, so new code doesn't need `useMemo`/`useCallback`/`React.memo` for performance; existing ones stay (the compiler respects them) and can go when code is touched. Keep `@babel/core` on ^7: with Babel 8 the compiler (1.0) fails on ordinary destructuring defaults (`.github/dependabot.yml` ignores Babel major bumps; lift that when the compiler supports Babel 8). `@rolldown/plugin-babel` ^0.3 works with Babel 7 and is within plugin-react 6.3's peer range. Code the compiler can't analyze is left unmemoized, silently; check `COMPILER_REPORT=1 bun run build` after big component changes (currently 28 compiled, 3 skipped: `AdSense`, `InstallPrompt`, `useFavorites`).
 
 ## Tooling conventions
 

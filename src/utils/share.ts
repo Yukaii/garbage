@@ -1,3 +1,8 @@
+import type { Messages } from '../i18n';
+
+/** Toast and share-sheet text, in the visitor's language. */
+type ShareCopy = Messages['share'];
+
 /**
  * Utility functions for sharing collection points via URL
  */
@@ -54,10 +59,10 @@ export function clearPointFromUrl(): void {
 /**
  * Copy URL to clipboard
  */
-async function copyToClipboard(url: string): Promise<{ success: boolean; message: string }> {
+async function copyToClipboard(url: string, copy: ShareCopy): Promise<{ success: boolean; message: string }> {
   try {
     await navigator.clipboard.writeText(url);
-    return { success: true, message: '已複製站點連結' };
+    return { success: true, message: copy.copied };
   } catch {
     // Last resort: try creating a temporary textarea
     try {
@@ -70,9 +75,9 @@ async function copyToClipboard(url: string): Promise<{ success: boolean; message
       textarea.select();
       document.execCommand('copy');
       document.body.removeChild(textarea);
-      return { success: true, message: '已複製站點連結' };
+      return { success: true, message: copy.copied };
     } catch {
-      return { success: false, message: '無法複製連結' };
+      return { success: false, message: copy.copyFailed };
     }
   }
 }
@@ -83,13 +88,14 @@ async function copyToClipboard(url: string): Promise<{ success: boolean; message
  */
 export async function sharePoint(
   pointId: string,
-  pointName: string
+  pointName: string,
+  copy: ShareCopy,
 ): Promise<{ success: boolean; method: 'share' | 'clipboard' | 'error'; message: string }> {
   const shareUrl = generateShareUrl(pointId);
 
   // On desktop, always copy to clipboard
   if (isDesktop()) {
-    const result = await copyToClipboard(shareUrl);
+    const result = await copyToClipboard(shareUrl, copy);
     return { ...result, method: result.success ? 'clipboard' : 'error' };
   }
 
@@ -97,21 +103,21 @@ export async function sharePoint(
   if (navigator.share) {
     try {
       await navigator.share({
-        title: '垃圾車地圖 · 停靠點資訊',
-        text: `查看垃圾車停靠點：${pointName}`,
+        title: copy.title,
+        text: copy.text(pointName),
         url: shareUrl,
       });
-      return { success: true, method: 'share', message: '已分享' };
+      return { success: true, method: 'share', message: copy.shared };
     } catch (error) {
       // User cancelled share - not an error
       if ((error as Error).name === 'AbortError') {
-        return { success: false, method: 'share', message: '已取消分享' };
+        return { success: false, method: 'share', message: copy.cancelled };
       }
       // Fall through to clipboard
     }
   }
 
   // Fallback to clipboard on mobile if Web Share fails
-  const result = await copyToClipboard(shareUrl);
+  const result = await copyToClipboard(shareUrl, copy);
   return { ...result, method: result.success ? 'clipboard' : 'error' };
 }

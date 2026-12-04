@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { useI18n } from './i18n'
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 const OFFLINE_READY_TOAST_MS = 4000
@@ -7,6 +8,7 @@ const OFFLINE_READY_TOAST_MS = 4000
 export function ReloadPrompt() {
   // Stays true after the prompt is dismissed: the waiting worker still needs applying.
   const [updateWaiting, setUpdateWaiting] = useState(false)
+  const { t } = useI18n()
   const {
     offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
@@ -84,9 +86,9 @@ export function ReloadPrompt() {
     >
       <div className="mb-3 text-sm font-medium text-neutral-900 dark:text-neutral-100">
         {offlineReady ? (
-          <span>已完成離線快取，沒網路也能查詢站點！</span>
+          <span>{t.reload.offlineReady}</span>
         ) : (
-          <span>有新版本可用，重新載入即可更新。</span>
+          <span>{t.reload.updateAvailable}</span>
         )}
       </div>
       <div className="flex gap-2">
@@ -96,7 +98,7 @@ export function ReloadPrompt() {
             onClick={handleUpdate}
             className="h-9 flex-1 rounded-lg border border-neutral-900 bg-neutral-900 px-4 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
           >
-            立即更新
+            {t.reload.updateNow}
           </button>
         )}
         <button
@@ -104,7 +106,7 @@ export function ReloadPrompt() {
           onClick={close}
           className="h-9 flex-1 rounded-lg border border-neutral-200 bg-white px-4 text-xs font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
         >
-          關閉
+          {t.reload.close}
         </button>
       </div>
     </div>

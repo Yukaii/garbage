@@ -1,15 +1,8 @@
 import type { City } from '../cities/cityRegistry';
 
-export type Locale = 'zh-TW' | 'en' | 'ja' | 'ko';
+import { localeFromNavigator, parseLocaleTag, SUPPORTED_LOCALES, type Locale } from '../i18n/locales';
 
-export const SUPPORTED_LOCALES: readonly Locale[] = ['zh-TW', 'en', 'ja', 'ko'] as const;
-
-export const LOCALE_LABELS: Record<Locale, { short: string; native: string }> = {
-  'zh-TW': { short: '繁中', native: '繁體中文' },
-  en: { short: 'EN', native: 'English' },
-  ja: { short: '日本語', native: '日本語' },
-  ko: { short: '한국어', native: '한국어' },
-};
+export { LOCALE_LABELS, parseLocaleTag, SUPPORTED_LOCALES, type Locale } from '../i18n/locales';
 
 export interface WelcomeCityMeta {
   id: City;
@@ -763,23 +756,6 @@ export const COPY: Record<Locale, WelcomeCopy> = {
   },
 };
 
-/**
- * Normalize a BCP-47 tag or short alias to one of the 4 supported locales, or null.
- */
-export function parseLocaleTag(raw: string | null | undefined): Locale | null {
-  if (!raw) return null;
-  const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
-  if (!normalized) return null;
-  if (normalized === 'zh-tw' || normalized === 'zh-hant' || normalized === 'zh-hant-tw' || normalized === 'zh' || normalized === 'tw') {
-    return 'zh-TW';
-  }
-  if (normalized.startsWith('zh-')) return 'zh-TW';
-  if (normalized === 'en' || normalized.startsWith('en-')) return 'en';
-  if (normalized === 'ja' || normalized === 'jp' || normalized.startsWith('ja-')) return 'ja';
-  if (normalized === 'ko' || normalized === 'kr' || normalized.startsWith('ko-')) return 'ko';
-  return null;
-}
-
 /** URL path segment for each locale: `/welcome/<slug>/`. */
 export const LOCALE_SLUGS: Record<Locale, string> = { 'zh-TW': 'zh-tw', en: 'en', ja: 'ja', ko: 'ko' };
 
@@ -815,18 +791,7 @@ export function detectInitialLocale(
   const fromQuery = parseLocaleTag(new URLSearchParams(search).get('lang'));
   if (fromQuery) return fromQuery;
 
-  const candidates = navigatorLanguages.length > 0
-    ? navigatorLanguages
-    : navigatorLanguage
-      ? [navigatorLanguage]
-      : [];
-
-  for (const tag of candidates) {
-    const matched = parseLocaleTag(tag);
-    if (matched) return matched;
-  }
-
-  return 'zh-TW';
+  return localeFromNavigator(navigatorLanguages, navigatorLanguage) ?? 'zh-TW';
 }
 
 /** The `/welcome/<slug>/` URL for `locale`, dropping `?lang=` but keeping other params and the hash. */

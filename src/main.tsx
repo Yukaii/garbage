@@ -4,6 +4,7 @@ import App from './App';
 import { ReloadPrompt } from './ReloadPrompt';
 import { InstallPrompt } from './InstallPrompt';
 import { migrateLegacyPointIds } from './utils/legacyPointIds';
+import { I18nProvider } from './i18n';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element not found');
@@ -11,9 +12,11 @@ if (!root) throw new Error('Root element not found');
 function render() {
   createRoot(root!).render(
     <StrictMode>
-      <App />
-      <ReloadPrompt />
-      <InstallPrompt />
+      <I18nProvider>
+        <App />
+        <ReloadPrompt />
+        <InstallPrompt />
+      </I18nProvider>
     </StrictMode>
   );
 }

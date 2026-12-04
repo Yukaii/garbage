@@ -3,6 +3,7 @@ import { Logo } from './Logo';
 import { cityRegistry } from './cities/cityRegistry';
 import type { City } from './api';
 import { useState, useEffect, useRef } from 'react';
+import { useI18n } from './i18n';
 
 interface NavbarProps {
   selectedCity: City;
@@ -23,6 +24,7 @@ export function Navbar({
 }: NavbarProps) {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (isSearchExpanded && inputRef.current) {
@@ -43,8 +45,8 @@ export function Navbar({
         {/* Left: Logo & Title */}
         <div className={`flex items-center gap-2.5 ${isSearchExpanded ? 'hidden md:flex' : 'flex'}`}>
           <Logo size={26} className="shrink-0 text-neutral-900 dark:text-neutral-100" />
-          <h1 className="text-base font-bold tracking-tight text-neutral-900 dark:text-neutral-100 sm:text-lg">
-            垃圾車地圖
+          <h1 className="text-[15px] leading-[1.15] font-bold tracking-tight text-neutral-900 dark:text-neutral-100 sm:text-lg sm:leading-normal">
+            {t.appName}
           </h1>
         </div>
 
@@ -63,7 +65,7 @@ export function Navbar({
               type="text"
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="搜尋行政區、里別、路名或路線…"
+              placeholder={t.navbar.searchPlaceholder}
               className="h-9 w-full rounded-lg border border-neutral-200 bg-neutral-100/80 pl-9 pr-14 text-sm text-neutral-900 placeholder-neutral-400 transition-colors focus:border-neutral-400 focus:bg-white focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-600 dark:focus:bg-neutral-900"
             />
             {searchTerm ? (
@@ -71,7 +73,7 @@ export function Navbar({
                 type="button"
                 onClick={() => onSearchChange('')}
                 className="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-400 transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
-                aria-label="清除搜尋"
+                aria-label={t.navbar.clearSearch}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -82,7 +84,7 @@ export function Navbar({
                   onClick={() => setIsSearchExpanded(false)}
                   className="absolute inset-y-0 right-0 flex items-center pr-3 text-xs font-medium text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200 md:hidden"
                 >
-                  取消
+                  {t.navbar.cancel}
                 </button>
               )
             )}
@@ -95,7 +97,7 @@ export function Navbar({
             type="button"
             onClick={() => setIsSearchExpanded(true)}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 md:hidden"
-            aria-label="搜尋"
+            aria-label={t.navbar.search}
           >
             <Search className="h-4 w-4" />
           </button>
@@ -104,12 +106,12 @@ export function Navbar({
             <select
               value={selectedCity}
               onChange={(e) => onCityChange(e.target.value as City)}
-              aria-label="選擇縣市"
+              aria-label={t.navbar.selectCity}
               className="h-9 cursor-pointer appearance-none rounded-lg border border-neutral-200 bg-white pl-3 pr-8 text-sm font-medium text-neutral-900 transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 dark:focus:border-neutral-600"
             >
               {cityRegistry.getCityOptions().map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t.cities[option.value as City] ?? option.label}
                 </option>
               ))}
             </select>
@@ -120,7 +122,7 @@ export function Navbar({
             type="button"
             onClick={onMenuClick}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-800"
-            aria-label="開啟選單"
+            aria-label={t.navbar.openMenu}
           >
             <Menu className="h-4 w-4" />
           </button>

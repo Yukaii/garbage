@@ -24,13 +24,16 @@ import { getPointIdFromUrl, getCityFromPointId } from './utils/share';
 import { Navbar } from './Navbar';
 import { FilterBar } from './FilterBar';
 import { Menu } from './Menu';
+import { useI18n } from './i18n';
 
 function App() {
+  const { t } = useI18n();
   const [points, setPoints] = useState<UnifiedTrashCollectionPoint[]>([]);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Whether the first load failed outright; the message is rendered in the current language
+  const [error, setError] = useState(false);
   // `?q=` makes searches linkable (and is the target of the site's SearchAction structured data)
   const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [timeFilterMode, setTimeFilterMode] = useState<TimeFilterMode>('all');
@@ -176,13 +179,13 @@ function App() {
       setFailedCities(failed);
       // Before anything has loaded there is no map to fall back to; afterwards the banner is enough
       if (loaded.length === 0 && failed.length > 0 && !initialLoadComplete) {
-        setError('無法載入垃圾車資料，請檢查網路連線或稍後再試');
+        setError(true);
         return;
       }
       setPoints(data);
       setLoadedCities(loaded);
       setLoadedKey(loadKey);
-      setError(null);
+      setError(false);
       setDataLoaded(true);
       setInitialLoadComplete(true);
     });
@@ -192,7 +195,7 @@ function App() {
   }, [loadKey]);
 
   const retryLoad = () => {
-    setError(null);
+    setError(false);
     setReloadToken(token => token + 1);
   };
 
@@ -284,19 +287,19 @@ function App() {
           {initialLoading && (
             <div className="absolute inset-0 z-50 flex h-full w-full flex-col items-center justify-center bg-white dark:bg-neutral-950">
               <div className="h-10 w-10 rounded-full border-3 border-neutral-200 border-t-neutral-900 spinner dark:border-neutral-800 dark:border-t-neutral-100" />
-              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">載入地圖與站點資料中…</p>
+              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">{t.app.loadingMap}</p>
             </div>
           )}
           {error && (
             <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white px-4 dark:bg-neutral-950">
-              <p className="text-sm font-medium text-red-600 dark:text-red-400">{error}</p>
+              <p className="text-sm font-medium text-red-600 dark:text-red-400">{t.app.loadError}</p>
               <button
                 type="button"
                 onClick={retryLoad}
                 className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
               >
                 <RotateCw className="h-4 w-4" aria-hidden="true" />
-                重試
+                {t.app.retry}
               </button>
             </div>
           )}
@@ -321,7 +324,7 @@ function App() {
               {failedCities.length > 0 && dataLoaded && (
                 <div role="alert" className="absolute top-3 left-3 right-3 z-20 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm text-red-800 shadow-lg backdrop-blur-md dark:border-red-900/80 dark:bg-red-950/90 dark:text-red-200">
                   <span className="flex-1">
-                    無法載入{failedCities.map(city => cityRegistry.getAdapter(city).displayName).join('、')}的資料
+                    {t.app.cityLoadFailed(failedCities.map(city => t.cities[city]).join(t.listSeparator))}
                   </span>
                   <button
                     type="button"
@@ -329,14 +332,14 @@ function App() {
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 bg-white/80 px-2.5 text-xs font-medium text-red-800 transition-colors hover:bg-red-100 dark:border-red-800 dark:bg-red-900/60 dark:text-red-100 dark:hover:bg-red-900"
                   >
                     <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    重試
+                    {t.app.retry}
                   </button>
                 </div>
               )}
               {isUpdatingData && (
                 <div className="absolute top-3 right-14 z-20 flex h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-white/95 px-3 shadow-md backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-900/95">
                   <div className="h-3.5 w-3.5 rounded-full border-2 border-neutral-200 border-t-sky-600 spinner dark:border-neutral-700 dark:border-t-sky-400" />
-                  <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">載入縣市資料中…</span>
+                  <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">{t.app.loadingCities}</span>
                 </div>
               )}
               {/* Feedback button for unsupported areas */}
@@ -346,18 +349,18 @@ function App() {
                     <MessageSquarePlus className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <div className="min-w-0 flex-1">
                       <p className="mb-1 text-sm font-semibold text-amber-950 dark:text-amber-100">
-                        此區域尚未收錄資料
+                        {t.app.unsupportedTitle}
                       </p>
                       <p className="mb-2 text-xs leading-relaxed text-amber-800 dark:text-amber-200/90">
-                        目前支援台北市、新北市、台中市與高雄市。想查詢其他縣市嗎？
+                        {t.app.unsupportedBody(cityRegistry.getCityIds().map(city => t.cities[city]).join(t.listSeparator))}
                       </p>
                       <a
-                        href="https://github.com/yukaii/garbage/issues/new?title=請求支援新城市&body=希望支援的城市："
+                        href={`https://github.com/yukaii/garbage/issues/new?title=${encodeURIComponent(t.app.requestCityIssueTitle)}&body=${encodeURIComponent(t.app.requestCityIssueBody)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 underline-offset-4 hover:underline dark:text-amber-300"
                       >
-                        前往 GitHub 許願新增縣市
+                        {t.app.requestCity}
                       </a>
                     </div>
                   </div>
@@ -374,7 +377,7 @@ function App() {
         <aside className="border-t border-neutral-200/80 bg-neutral-50 px-4 py-3 dark:border-neutral-800/80 dark:bg-neutral-950" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
           <div className="mx-auto max-w-5xl">
             <div className="mb-2 text-center text-[10px] text-neutral-400 dark:text-neutral-500">
-              廣告
+              {t.app.ad}
             </div>
             <AdSense
               client={import.meta.env.VITE_ADSENSE_CLIENT_ID}
@@ -391,7 +394,9 @@ function App() {
         {/* Crawlable links to the static city schedules (scripts/prerender.ts): Google
             renders this page with JS, so the <noscript> copies in index.html don't count
             as internal links, and city queries were landing on this page instead. */}
-        <nav aria-label="各縣市垃圾車時間表" className="mx-auto mb-1.5 flex flex-wrap gap-x-3 gap-y-1">
+        {/* Kept in Chinese in every language: the schedule pages are Chinese-only, and these
+            links are what search engines follow to them */}
+        <nav aria-label="各縣市垃圾車時間表" lang="zh-Hant-TW" className="mx-auto mb-1.5 flex flex-wrap gap-x-3 gap-y-1">
           {cityRegistry.getAllAdapters().map(adapter => (
             <a
               key={adapter.cityId}
@@ -404,7 +409,9 @@ function App() {
         </nav>
         <div className="mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>
-            資料來源：台北市、新北市、台中市與高雄市政府開放資料平台{dataUpdatedAt && `，資料更新於 ${dataUpdatedAt}`}（實際時間以現場清運為準）。
+            {t.app.dataSource}
+            {dataUpdatedAt && t.app.dataUpdatedAt(dataUpdatedAt)}
+            {t.app.dataDisclaimer}
             <button
               onClick={() => {
                 setScrollToSupport(false);
@@ -413,7 +420,7 @@ function App() {
               className="ml-1 font-medium text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
               type="button"
             >
-              查看完整說明
+              {t.app.readMore}
             </button>
           </span>
           <div className="flex items-center gap-4">
@@ -425,7 +432,7 @@ function App() {
               className="font-medium text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
               type="button"
             >
-              請我喝咖啡
+              {t.app.buyCoffee}
             </button>
             <a
               href="https://github.com/yukaii/garbage/issues"
@@ -433,7 +440,7 @@ function App() {
               rel="noopener noreferrer"
               className="font-medium text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
             >
-              回報問題
+              {t.app.reportIssue}
             </a>
           </div>
         </div>
