@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CalendarDays,
+  Check,
   ChevronRight,
   ExternalLink,
   Heart,
@@ -25,7 +26,7 @@ import {
   type Locale,
 } from './i18n';
 import { HeroScene } from './HeroScene';
-import { ScrollRoadSection } from './ScrollRoadSection';
+import { ProductShowcase } from './ProductShowcase';
 
 const INSTAGRAM_POST_URL = 'https://www.instagram.com/p/DgSM2h1n4lU/';
 const INSTAGRAM_AUTHOR_URL = 'https://www.instagram.com/yun_san1208/';
@@ -124,12 +125,26 @@ function getInitialTheme(): { dark: boolean; manual: boolean } {
   };
 }
 
-export default function WelcomeApp() {
-  const [locale, setLocale] = useState<Locale>(currentLocale);
-  const [themeState, setThemeState] = useState(getInitialTheme);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+/**
+ * The page is rendered to HTML at build time (scripts/prerender.ts) and hydrated in the browser, so
+ * the first render must not read browser-only state: it uses the page's own language (the
+ * /welcome/<slug>/ path, or zh-TW for /welcome/), and picks up the saved theme, reduced motion and
+ * the browser's language right after mounting. The theme class itself is set before paint by the
+ * inline script in welcome/index.html, so there's no flash.
+ */
+export default function WelcomeApp({ initialLocale }: { initialLocale?: Locale }) {
+  const [locale, setLocale] = useState<Locale>(
+    () => initialLocale ?? (typeof window === 'undefined' ? null : localeFromPath(window.location.pathname)) ?? 'zh-TW',
   );
+  const [themeState, setThemeState] = useState<{ dark: boolean; manual: boolean } | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    setThemeState(getInitialTheme());
+    setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    // /welcome/ (no language in the path) follows ?lang= or the browser once it's running
+    setLocale(currentLocale());
+  }, []);
 
   const copy = COPY[locale];
   // Open the map in the language this page is shown in
@@ -167,6 +182,7 @@ export default function WelcomeApp() {
 
   // Apply theme classes and follow system preference when not manually overridden
   useEffect(() => {
+    if (!themeState) return;
     const root = document.documentElement;
     root.classList.toggle('dark', themeState.dark);
     root.classList.toggle('light', !themeState.dark);
@@ -186,15 +202,17 @@ export default function WelcomeApp() {
     }
   }, [themeState]);
 
+  // Follow the system theme until the visitor picks one
+  const followsSystem = themeState !== null && !themeState.manual;
   useEffect(() => {
-    if (themeState.manual) return;
+    if (!followsSystem) return;
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = (event: MediaQueryListEvent) => {
       setThemeState({ dark: event.matches, manual: false });
     };
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
-  }, [themeState.manual]);
+  }, [followsSystem]);
 
   // Follow prefers-reduced-motion live
   useEffect(() => {
@@ -219,7 +237,10 @@ export default function WelcomeApp() {
   };
 
   const handleToggleTheme = () => {
-    setThemeState((prev) => ({ dark: !prev.dark, manual: true }));
+    setThemeState((prev) => ({
+      dark: !(prev?.dark ?? document.documentElement.classList.contains('dark')),
+      manual: true,
+    }));
   };
 
   return (
@@ -269,14 +290,12 @@ export default function WelcomeApp() {
             <button
               type="button"
               onClick={handleToggleTheme}
-              aria-label={themeState.dark ? copy.nav.toggleThemeLight : copy.nav.toggleThemeDark}
+              aria-label={(themeState?.dark ?? true) ? copy.nav.toggleThemeLight : copy.nav.toggleThemeDark}
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--w-border)] bg-[var(--w-surface)] text-[var(--w-ink)] transition-colors hover:bg-[var(--w-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
             >
-              {themeState.dark ? (
-                <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4 text-stone-700" aria-hidden="true" />
-              )}
+              {/* Both icons, picked by the theme class, so the build-time HTML is right before hydration */}
+              <Sun className="hidden h-4 w-4 text-amber-400 dark:block" aria-hidden="true" />
+              <Moon className="h-4 w-4 text-stone-700 dark:hidden" aria-hidden="true" />
             </button>
 
             {/* Quick open map button */}
@@ -322,7 +341,7 @@ export default function WelcomeApp() {
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </a>
                 <a
-                  href="#how-it-works"
+                  href="#showcase"
                   className="zine-pill inline-flex items-center gap-1.5 rounded-full bg-[var(--w-surface)] px-5 py-2.5 text-sm font-bold text-[var(--w-ink)] transition-colors hover:bg-[var(--w-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
                 >
                   <span>{copy.hero.ctaSecondary}</span>
@@ -338,84 +357,8 @@ export default function WelcomeApp() {
           </div>
         </section>
 
-        {/* ================= STORY & INSPIRATION CREDIT ================= */}
-        <section
-          aria-labelledby="story-heading"
-          className="border-y border-[var(--w-border)] bg-[var(--w-surface-soft)]/70 py-14 sm:py-20"
-        >
-          <div className="mx-auto max-w-5xl px-4 sm:px-6">
-            <div className="grid items-start gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/12 px-3 py-1 text-xs font-extrabold tracking-wide text-orange-800 dark:bg-orange-400/15 dark:text-orange-300">
-                  {copy.story.eyebrow}
-                </p>
-                <h2
-                  id="story-heading"
-                  className="mt-3 text-2xl leading-snug font-black tracking-tight text-[var(--w-ink)] sm:text-3xl"
-                >
-                  {copy.story.title}
-                </h2>
-                <div className="mt-4 space-y-4 text-base leading-relaxed text-[var(--w-ink-muted)]">
-                  <p>{copy.story.paragraphs[0]}</p>
-                  <p>{copy.story.paragraphs[1]}</p>
-                </div>
-              </div>
-
-              <div className="space-y-4 lg:col-span-5">
-                {/* Pull-quote ticket card */}
-                <figure className="zine-card rounded-2xl p-6">
-                  <div className="flex items-center gap-2 text-xs font-extrabold tracking-wider text-amber-700 uppercase dark:text-amber-300">
-                    <span aria-hidden="true">🛵</span>
-                    <span>{copy.story.nightBadge}</span>
-                  </div>
-                  <blockquote className="mt-3 text-lg leading-snug font-black text-[var(--w-ink)] sm:text-xl">
-                    {copy.story.quote}
-                  </blockquote>
-                  <figcaption className="mt-3 text-xs font-medium text-[var(--w-ink-muted)]">
-                    {copy.story.quoteCaption}
-                  </figcaption>
-                </figure>
-
-                {/* Warm inspiration credit */}
-                <aside className="rounded-2xl border-2 border-dashed border-amber-500/50 bg-amber-50/80 p-5 text-sm leading-relaxed text-stone-800 dark:border-amber-400/40 dark:bg-amber-950/25 dark:text-amber-100">
-                  <div className="flex items-start gap-3">
-                    <Heart
-                      className="mt-0.5 h-5 w-5 shrink-0 fill-rose-500 text-rose-500"
-                      aria-hidden="true"
-                    />
-                    <p>
-                      {copy.story.creditPrefix}
-                      <a
-                        href={INSTAGRAM_AUTHOR_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={copy.story.creditAriaAuthor}
-                        className="font-extrabold text-amber-900 underline decoration-amber-500 decoration-2 underline-offset-4 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:text-amber-300 dark:hover:text-amber-200"
-                      >
-                        {copy.story.creditAuthorHandle}
-                      </a>
-                      {copy.story.creditMiddle}
-                      <a
-                        href={INSTAGRAM_POST_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={copy.story.creditAriaPost}
-                        className="inline-flex items-baseline gap-1 font-extrabold text-amber-900 underline decoration-amber-500 decoration-2 underline-offset-4 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:text-amber-300 dark:hover:text-amber-200"
-                      >
-                        <span>{copy.story.creditComicTitle}</span>
-                        <ExternalLink className="inline h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
-                      </a>
-                      {copy.story.creditSuffix}
-                    </p>
-                  </div>
-                </aside>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= SCROLL-DRIVEN HOW IT WORKS ================= */}
-        <ScrollRoadSection copy={copy} reducedMotion={reducedMotion} />
+        {/* ================= WHAT YOU'LL SEE ================= */}
+        <ProductShowcase copy={copy} locale={locale} />
 
         {/* ================= COVERED CITIES ================= */}
         <section
@@ -447,16 +390,16 @@ export default function WelcomeApp() {
               </a>
             </div>
 
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
               {WELCOME_CITIES.map((city) => (
                 <li key={city.id}>
                   <a
                     href={`/${city.id}/`}
-                    className="zine-card group flex h-full flex-col justify-between rounded-2xl p-5 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+                    className="zine-card group flex h-full flex-col justify-between rounded-2xl p-3.5 transition-transform sm:p-5 duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
                   >
                     <div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="text-lg font-black text-[var(--w-ink)]">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                        <h3 className="text-base font-black text-[var(--w-ink)] sm:text-lg">
                           {city.names[locale]}
                         </h3>
                         {city.names[locale] !== city.zhName && (
@@ -465,11 +408,11 @@ export default function WelcomeApp() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-2 text-sm text-[var(--w-ink-muted)]">
+                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--w-ink-muted)] sm:mt-2 sm:text-sm">
                         {city.note[locale]}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-[var(--w-border)] pt-3 text-xs font-extrabold text-teal-700 dark:text-teal-300">
+                    <div className="mt-3 flex items-center justify-between border-t border-[var(--w-border)] pt-2.5 text-xs font-extrabold sm:mt-4 sm:pt-3 text-teal-700 dark:text-teal-300">
                       <span className="inline-flex items-center gap-1.5">
                         <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{copy.cities.scheduleCta}</span>
@@ -499,34 +442,69 @@ export default function WelcomeApp() {
               >
                 {copy.tips.title}
               </h2>
-              <p className="mt-2.5 text-base text-[var(--w-ink-muted)]">
-                {copy.tips.subtitle}
-              </p>
             </div>
 
-            <ol className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
-              {copy.tips.items.map((tip, idx) => (
-                <li
-                  key={tip.title}
-                  className={`zine-card rounded-2xl p-5 lg:col-span-2 ${idx === 4 ? 'md:col-span-2 lg:col-span-3' : idx === 3 ? 'lg:col-span-3' : ''}`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-400 text-xs font-black text-stone-950">
-                      0{idx + 1}
-                    </span>
-                    <span className="rounded-full bg-[var(--w-surface-soft)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--w-ink-muted)]">
-                      {tip.badge}
-                    </span>
+            <ol className="zine-card mt-8 divide-y divide-[var(--w-border)] rounded-3xl p-2 sm:p-3">
+              {copy.tips.items.map((tip) => (
+                <li key={tip.title} className="flex gap-3.5 px-3 py-4 sm:px-4">
+                  <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-500 text-white dark:bg-teal-400 dark:text-stone-950">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-extrabold text-[var(--w-ink)]">{tip.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-[var(--w-ink-muted)]">{tip.body}</p>
                   </div>
-                  <h3 className="mt-3.5 text-base font-extrabold text-[var(--w-ink)]">
-                    {tip.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--w-ink-muted)]">
-                    {tip.body}
-                  </p>
                 </li>
               ))}
             </ol>
+          </div>
+        </section>
+
+        {/* ================= STORY & INSPIRATION CREDIT ================= */}
+        <section aria-labelledby="story-heading" className="pb-14 sm:pb-20">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <figure className="zine-card m-0 rounded-3xl p-6 sm:p-8">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                <span id="story-heading" className="rounded-full bg-orange-500/12 px-3 py-1 tracking-wide text-orange-800 dark:bg-orange-400/15 dark:text-orange-300">
+                  {copy.story.eyebrow}
+                </span>
+                <span className="inline-flex items-center gap-1.5 tracking-wider text-amber-700 uppercase dark:text-amber-300">
+                  <span aria-hidden="true">🛵</span>
+                  {copy.story.nightBadge}
+                </span>
+              </div>
+              <blockquote className="mt-4 text-xl leading-snug font-black text-balance text-[var(--w-ink)] sm:text-2xl">
+                {copy.story.quote}
+              </blockquote>
+              <p className="mt-3 text-base leading-relaxed text-[var(--w-ink-muted)]">{copy.story.summary}</p>
+              <figcaption className="mt-5 flex items-start gap-3 rounded-2xl border-2 border-dashed border-amber-500/50 bg-amber-50/80 p-4 text-sm leading-relaxed text-stone-800 dark:border-amber-400/40 dark:bg-amber-950/25 dark:text-amber-100">
+                <Heart className="mt-0.5 h-5 w-5 shrink-0 fill-rose-500 text-rose-500" aria-hidden="true" />
+                <span>
+                  {copy.story.creditPrefix}
+                  <a
+                    href={INSTAGRAM_AUTHOR_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={copy.story.creditAriaAuthor}
+                    className="font-extrabold text-amber-900 underline decoration-amber-500 decoration-2 underline-offset-4 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:text-amber-300 dark:hover:text-amber-200"
+                  >
+                    {copy.story.creditAuthorHandle}
+                  </a>
+                  {copy.story.creditMiddle}
+                  <a
+                    href={INSTAGRAM_POST_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={copy.story.creditAriaPost}
+                    className="inline-flex items-baseline gap-1 font-extrabold text-amber-900 underline decoration-amber-500 decoration-2 underline-offset-4 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:text-amber-300 dark:hover:text-amber-200"
+                  >
+                    <span>{copy.story.creditComicTitle}</span>
+                    <ExternalLink className="inline h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
+                  </a>
+                  {copy.story.creditSuffix}
+                </span>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -595,28 +573,6 @@ export default function WelcomeApp() {
               </a>
             </nav>
           </div>
-
-          <p className="text-xs leading-relaxed">
-            {copy.story.creditPrefix}
-            <a
-              href={INSTAGRAM_AUTHOR_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-[var(--w-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
-            >
-              {copy.story.creditAuthorHandle}
-            </a>
-            {copy.story.creditMiddle}
-            <a
-              href={INSTAGRAM_POST_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-[var(--w-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
-            >
-              {copy.story.creditComicTitle}
-            </a>
-            {copy.story.creditSuffix}
-          </p>
 
           <p className="text-xs leading-relaxed opacity-85">{copy.footer.disclaimer}</p>
         </div>

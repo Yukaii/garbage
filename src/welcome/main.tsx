@@ -1,10 +1,15 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import './welcome.css';
 import WelcomeApp from './WelcomeApp';
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+const app = (
   <StrictMode>
     <WelcomeApp />
-  </StrictMode>,
+  </StrictMode>
 );
+
+// Built pages ship the rendered page (scripts/prerender.ts); the dev server serves an empty root
+if (root.firstElementChild) hydrateRoot(root, app);
+else createRoot(root).render(app);
