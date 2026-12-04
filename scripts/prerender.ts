@@ -1,7 +1,10 @@
 import { cityRegistry, type City } from '../src/cities/cityRegistry';
 import type { CollectionSchedule, UnifiedTrashCollectionPoint } from '../src/types';
 import { districtSlugs } from './district-slugs';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { COPY, LOCALE_OG, localePath, SUPPORTED_LOCALES } from '../src/welcome/i18n';
+import WelcomeApp from '../src/welcome/WelcomeApp';
 
 const origin = 'https://garbage.yukai.dev';
 const buildDate = new Date().toISOString().slice(0, 10);
@@ -95,8 +98,21 @@ function page(cityId: City, district: string | undefined, body: string, meta?: {
 // title, description, canonical and social-card meta, so hreflang alternates are
 // real self-canonical pages and link previews (LINE, KakaoTalk, X) are localized.
 // The client app reads the locale from the path.
-export function localizeWelcome(html: string, locale: (typeof SUPPORTED_LOCALES)[number]): string {
-  const { title, description } = COPY[locale].meta;
+type WelcomeLocale = (typeof SUPPORTED_LOCALES)[number];
+
+/**
+ * Put the real page, rendered in `locale`, into welcome/index.html's empty #root, so the first paint
+ * is the styled page in the right language (React hydrates it) instead of an empty root.
+ */
+export function renderWelcomeBody(html: string, locale: WelcomeLocale): string {
+  const root = /<div id="root">(?:<!--welcome-app-->)?<\/div>/;
+  if (!root.test(html)) throw new Error('welcome/index.html is missing an empty <div id="root">');
+  const app = renderToString(createElement(WelcomeApp, { initialLocale: locale }));
+  return html.replace(root, () => `<div id="root">${app}</div>`);
+}
+
+export function localizeWelcome(html: string, locale: WelcomeLocale): string {
+  const { title, description, siteName } = COPY[locale].meta;
   const url = `${origin}${localePath(locale)}`;
   const meta = (attr: string, value: string) =>
     (out: string) => {
@@ -115,8 +131,26 @@ export function localizeWelcome(html: string, locale: (typeof SUPPORTED_LOCALES)
     meta('property="og:locale"', LOCALE_OG[locale]),
     meta('name="twitter:title"', title),
     meta('name="twitter:description"', description),
+    meta('property="og:site_name"', siteName),
+    // The other languages, not this page's own
+    (out: string) => out.replace(
+      /(?:<meta property="og:locale:alternate" content="[^"]*" \/>\s*)+/,
+      `${SUPPORTED_LOCALES.filter(other => other !== locale)
+        .map(other => `<meta property="og:locale:alternate" content="${LOCALE_OG[other]}" />`)
+        .join('\n    ')}\n    `,
+    ),
+    // Structured data describes this language's page
+    (out: string) => out.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => `<script type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: title,
+      url,
+      description,
+      inLanguage: locale,
+      isPartOf: { '@id': `${origin}/#website` },
+    })}</script>`),
   ];
-  return steps.reduce((out, step) => step(out), html);
+  return renderWelcomeBody(steps.reduce((out, step) => step(out), html), locale);
 }
 
 export async function prerender(): Promise<void> {
@@ -131,6 +165,8 @@ export async function prerender(): Promise<void> {
   };
   const welcome = await Bun.file('dist/welcome/index.html').text();
   for (const locale of SUPPORTED_LOCALES) await writePage(localePath(locale), localizeWelcome(welcome, locale));
+  // /welcome/ itself (x-default): the zh-TW page; the browser switches to the visitor's language after loading
+  await Bun.write('dist/welcome/index.html', renderWelcomeBody(welcome, 'zh-TW'));
   for (const adapter of cityRegistry.getAllAdapters()) {
     const cityId = adapter.cityId as City;
     const slugs = districtSlugs[cityId];

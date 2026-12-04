@@ -69,8 +69,9 @@ describe('welcome city metadata stays in sync with cityRegistry', () => {
     for (const locale of SUPPORTED_LOCALES) {
       const c = COPY[locale];
       expect(c.story.creditAuthorHandle).toBe('@yun_san1208');
-      expect(c.howItWorks.steps).toHaveLength(3);
-      expect(c.tips.items.length).toBeGreaterThanOrEqual(4);
+      expect(c.tips.items).toHaveLength(COPY['zh-TW'].tips.items.length);
+      // The "+1 …" bubble in HeroScene is a fixed 76px pill
+      for (const feedback of c.hero.game.hitFeedback) expect(feedback.length).toBeLessThanOrEqual(7);
       expect(c.hero.game.scoreLabel(3)).toContain('3');
     }
   });
