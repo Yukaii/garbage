@@ -5,17 +5,17 @@ import type { CollectionType, UnifiedTrashCollectionPoint } from './types';
 import {
   formatTime,
   getPointStatus,
-  type PointStatus,
-  getTimeDifferenceInMinutes,
   interpolateTruckPosition,
+  truckStop,
+  groupPointsIntoRoutes,
   compareRouteOrder,
 } from './api';
 import { useRouteGeometry } from './hooks/useRouteGeometry';
 import type { TaipeiClock } from './utils/taipeiTime';
-import { weekdayLabel } from './utils/taipeiTime';
-import { COLLECTION_TYPE_LABELS, nextServiceDay, typesOn } from './cities/schedule';
-import { Navigation, Route, X, Star, Share2 } from 'lucide-react';
+import { COLLECTION_TYPE_LABELS, typesOn } from './cities/schedule';
+import { Navigation, Route, X, Star, Share2, ChevronRight } from 'lucide-react';
 import RouteSelector from './RouteSelector';
+import { STATUS_COLORS, StatusLabel, StopHeadline } from './StopStatus';
 import { sharePoint, getPointIdFromUrl, clearPointFromUrl } from './utils/share';
 import { setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -60,48 +60,11 @@ interface MapComponentProps {
 
 type MapStyleType = 'street' | 'satellite';
 
-const STATUS_COLORS: Record<PointStatus, string> = {
-  active: '#22c55e',
-  upcoming: '#eab308',
-  past: '#a3a3a3',
-  off: '#a3a3a3',
-};
-const STATUS_TEXT: Record<PointStatus, string> = {
-  active: '收運中',
-  upcoming: '即將抵達',
-  past: '已結束',
-  off: '今日停收',
-};
-
 const TYPE_CHIP_CLASSES: Record<CollectionType, string> = {
   garbage: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200',
   recycling: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
   foodscraps: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
 };
-
-/** Big-number countdown for the popup header: "2 小時 17 分", units set smaller than the digits. */
-function Countdown({ minutes, suffix }: { minutes: number; suffix: string }) {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  const unit = 'ml-0.5 mr-1.5 text-sm font-semibold';
-  return (
-    <span>
-      {hours > 0 && (
-        <>
-          {hours}
-          <span className={unit}>小時</span>
-        </>
-      )}
-      {(mins > 0 || hours === 0) && (
-        <>
-          {mins}
-          <span className={unit}>分</span>
-        </>
-      )}
-      <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{suffix}</span>
-    </span>
-  );
-}
 
 // Minimum zoom level required to show time labels
 const MIN_LABEL_ZOOM_DESKTOP = 16.5;
@@ -215,6 +178,14 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     () => starredPointIds.map(id => pointsById.get(id)).filter((p): p is UnifiedTrashCollectionPoint => p !== undefined),
     [starredPointIds, pointsById],
   );
+
+  // Every route's ordered stops, so a stop can say where it sits and where the truck is
+  const routesByKey = useMemo(() => groupPointsIntoRoutes([...pointsById.values()]), [pointsById]);
+  const routeContext = (point: UnifiedTrashCollectionPoint) => {
+    const key = `${point.source}-${point.route}`;
+    const stops = routesByKey.get(key) ?? [];
+    return { key, stops, index: stops.findIndex(stop => stop.id === point.id), truck: truckStop(stops, currentTimeMinutes) };
+  };
 
   // Filter points based on selected route
   const filteredPoints = useMemo(() => {
@@ -751,16 +722,14 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
       {popupInfo && (() => {
         const timeStatus = getPointStatus(popupInfo, clock);
-        const timeDiff = getTimeDifferenceInMinutes(popupInfo.arrivalTime, currentTimeMinutes);
         const statusColor = STATUS_COLORS[timeStatus];
-        const statusText = STATUS_TEXT[timeStatus];
         const todaysTypes = typesOn(popupInfo.schedule, clock.weekday);
-        const nextDay = timeStatus === 'off' || timeStatus === 'past' ? nextServiceDay(popupInfo.schedule, clock.weekday) : null;
         const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${popupInfo.latitude},${popupInfo.longitude}`;
         const isPointStarred = starredPointIds.includes(popupInfo.id);
-        const departureDiff = getTimeDifferenceInMinutes(popupInfo.departureTime, currentTimeMinutes);
         const arrival = formatTime(popupInfo.arrivalTime);
         const departure = formatTime(popupInfo.departureTime);
+        const route = routeContext(popupInfo);
+        const isRouteShown = selectedRoute === route.key;
 
         return (
           <Popup
@@ -782,36 +751,11 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                   borderColor: `${statusColor}40`,
                 }}
               >
-                <div className="flex items-center gap-1.5 pr-7 text-[11px] font-semibold" style={{ color: statusColor }}>
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    {timeStatus === 'active' && (
-                      <span
-                        className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 motion-reduce:animate-none"
-                        style={{ backgroundColor: statusColor }}
-                      />
-                    )}
-                    <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: statusColor }} />
-                  </span>
-                  <span>{statusText}</span>
+                <div className="pr-7">
+                  <StatusLabel status={timeStatus} />
                 </div>
-
-                <div className="mt-1 text-[28px] leading-none font-bold tracking-tight tabular-nums">
-                  {timeStatus === 'upcoming' && <Countdown minutes={timeDiff} suffix="後抵達" />}
-                  {timeStatus === 'active' &&
-                    (departureDiff > 0 ? <Countdown minutes={departureDiff} suffix="後離開" /> : <span className="text-xl">即將離開</span>)}
-                  {(timeStatus === 'past' || timeStatus === 'off') && (
-                    <span className="text-xl text-neutral-600 dark:text-neutral-300">
-                      {nextDay ? (
-                        <>
-                          下次 {weekdayLabel(nextDay)} <span className="tabular-nums">{arrival}</span>
-                        </>
-                      ) : timeStatus === 'past' ? (
-                        '今日已離開'
-                      ) : (
-                        '今日不收運'
-                      )}
-                    </span>
-                  )}
+                <div className="mt-1">
+                  <StopHeadline point={popupInfo} clock={clock} />
                 </div>
 
                 <div className="mt-1.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-400">
@@ -823,14 +767,44 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                 <h3 className="m-0 text-[15px] leading-snug font-semibold text-neutral-900 dark:text-neutral-50">
                   {popupInfo.district} {popupInfo.village}
                 </h3>
-                <p className="m-0 mt-0.5 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-                  <span className="inline-flex items-center gap-1 font-medium text-neutral-700 dark:text-neutral-300">
-                    <Route className="h-3 w-3" aria-hidden="true" />
-                    {popupInfo.route}
-                  </span>
-                  <span aria-hidden="true"> · </span>
-                  {popupInfo.location}
-                </p>
+                <p className="m-0 mt-0.5 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">{popupInfo.location}</p>
+
+                {(() => {
+                  const label = (
+                    <>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Route className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                        <span className="truncate font-semibold text-neutral-900 dark:text-neutral-100">{popupInfo.route}</span>
+                        {route.index >= 0 && (
+                          <span className="shrink-0 text-neutral-500 tabular-nums dark:text-neutral-400">
+                            · 第 {route.index + 1} 站 / {route.stops.length}
+                          </span>
+                        )}
+                      </span>
+                      {onRouteSelect && !isRouteShown && (
+                        <span className="flex shrink-0 items-center text-[11px] text-neutral-500 dark:text-neutral-400">
+                          查看路線
+                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </>
+                  );
+                  const rowClass = 'mt-2.5 flex w-full items-center justify-between gap-2 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-left text-xs dark:border-neutral-700/80';
+                  return onRouteSelect && !isRouteShown ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPopupInfo(null);
+                        onRouteSelect(route.key);
+                      }}
+                      className={`${rowClass} cursor-pointer bg-transparent transition-colors outline-none hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:hover:border-neutral-600 dark:hover:bg-neutral-800`}
+                    >
+                      {label}
+                    </button>
+                  ) : (
+                    <div className={rowClass}>{label}</div>
+                  );
+                })()}
 
                 {todaysTypes.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -1053,31 +1027,57 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
             ) : (
               starredPoints.map((point) => {
                 const timeStatus = getPointStatus(point, clock);
-                const statusColor = timeStatus === 'active' ? 'bg-green-500' : timeStatus === 'upcoming' ? 'bg-amber-500' : timeStatus === 'off' ? 'bg-neutral-300 dark:bg-neutral-600' : 'bg-neutral-400';
+                const route = routeContext(point);
+                // Truck progress only means something while it's still on its way to this stop
+                const showTruck = timeStatus === 'upcoming' && route.index >= 0 && route.truck?.status === 'active';
+                const truckIndex = route.truck?.index ?? 0;
                 return (
                   <button
                     key={point.id}
                     type="button"
                     onClick={() => flyToPoint(point)}
-                    className="w-full rounded-lg border border-neutral-200 bg-white p-3 text-left transition-colors hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700 dark:hover:bg-neutral-800"
+                    className={`w-full cursor-pointer rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-left transition-colors outline-none hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 ${
+                      timeStatus === 'past' || timeStatus === 'off' ? 'opacity-75' : ''
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className={`h-2 w-2 shrink-0 rounded-full ${statusColor}`} />
-                          <span className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                            {point.district} - {point.village}
-                          </span>
-                        </div>
-                        <p className="mt-1 truncate text-xs text-neutral-500 dark:text-neutral-400">
-                          {point.location}
-                        </p>
-                        <p className="mt-0.5 text-xs tabular-nums text-neutral-400 dark:text-neutral-500">
-                          {formatTime(point.arrivalTime)} - {formatTime(point.departureTime)}
-                        </p>
-                      </div>
-                      <Navigation className="mt-1 h-4 w-4 shrink-0 text-neutral-400 dark:text-neutral-500" />
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusLabel status={timeStatus} />
+                      <span className="text-[11px] text-neutral-500 tabular-nums dark:text-neutral-400">
+                        {formatTime(point.arrivalTime)} – {formatTime(point.departureTime)}
+                      </span>
                     </div>
+                    <div className="mt-1 flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 truncate text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                        {point.village || point.district}
+                        {point.village && (
+                          <span className="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">{point.district}</span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-neutral-900 dark:text-neutral-100">
+                        <StopHeadline point={point} clock={clock} size="sm" />
+                      </span>
+                    </div>
+                    <p className="m-0 mt-0.5 truncate text-[11px] text-neutral-500 dark:text-neutral-400">
+                      {point.route} · {point.location}
+                    </p>
+                    {showTruck && (
+                      <>
+                        <div className="mt-2 h-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.max(4, (truckIndex / Math.max(1, route.index)) * 100)}%`,
+                              backgroundColor: STATUS_COLORS.upcoming,
+                            }}
+                          />
+                        </div>
+                        <p className="m-0 mt-1 text-[10px] text-neutral-500 tabular-nums dark:text-neutral-400">
+                          {truckIndex === route.index
+                            ? '車正前往這站'
+                            : `車${route.truck?.atStop ? '在' : '往'}第 ${truckIndex + 1} 站 · 這站是第 ${route.index + 1} 站`}
+                        </p>
+                      </>
+                    )}
                   </button>
                 );
               })

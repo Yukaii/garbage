@@ -210,6 +210,25 @@ export function groupPointsIntoRoutes(points: UnifiedTrashCollectionPoint[]): Ma
   return routeMap;
 }
 
+/**
+ * Which stop the truck is at, or heading to, by the timetable: `index` into the route's ordered stops.
+ * Before the first arrival it is heading to stop 0; after the last departure it is done.
+ */
+export function truckStop(
+  routePoints: UnifiedTrashCollectionPoint[],
+  currentMinutes: number,
+): { index: number; atStop: boolean; status: 'before' | 'active' | 'after' } | null {
+  if (routePoints.length === 0) return null;
+  if (currentMinutes < parseTimeToMinutes(routePoints[0].arrivalTime)) return { index: 0, atStop: false, status: 'before' };
+  for (let i = 0; i < routePoints.length; i++) {
+    if (currentMinutes <= parseTimeToMinutes(routePoints[i].departureTime)) {
+      const atStop = currentMinutes >= parseTimeToMinutes(routePoints[i].arrivalTime);
+      return { index: i, atStop, status: 'active' };
+    }
+  }
+  return { index: routePoints.length - 1, atStop: false, status: 'after' };
+}
+
 // Interpolate truck position along route based on current time
 export function interpolateTruckPosition(
   routePoints: UnifiedTrashCollectionPoint[],
