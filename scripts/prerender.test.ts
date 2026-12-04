@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { aggregateStops, escapeHtml, formatSchedule } from './prerender';
+import { aggregateStops, cityMeta, escapeHtml, formatSchedule } from './prerender';
 import type { UnifiedTrashCollectionPoint } from '../src/types';
 
 const stop: UnifiedTrashCollectionPoint = {
@@ -33,4 +33,18 @@ test('escapes source strings in table cells and attributes', () => {
 test('types sharing the same days are listed together', () => {
   expect(formatSchedule({ ...stop, schedule: { garbage: [1, 2, 4, 5, 6], recycling: [1, 2, 4, 5, 6], foodscraps: [3] } }))
     .toBe('垃圾、資源回收：週一、週二、週四、週五、週六；廚餘：週三');
+});
+
+test('city index meta names the district count and the busiest districts once', () => {
+  const { title, description } = cityMeta('新北市', [['板橋區', 50], ['烏來區', 2], ['三重區', 40], ['中和區', 45], ['新莊區', 30], ['土城區', 20], ['蘆洲區', 25]]);
+  expect(title).toBe('新北市垃圾車時間表｜7 區停靠點、路線與時間查詢');
+  expect(title.split('新北市')).toHaveLength(2);
+  expect(description).toContain('板橋區、中和區、三重區、新莊區、蘆洲區、土城區等 7 區');
+  expect(description).not.toContain('烏來區');
+});
+
+test('county index meta counts townships, not districts', () => {
+  const { title, description } = cityMeta('彰化縣', [['彰化市', 10], ['鹿港鎮', 5]]);
+  expect(title).toBe('彰化縣垃圾車時間表｜2 鄉鎮市停靠點、路線與時間查詢');
+  expect(description).toStartWith('依鄉鎮市查詢彰化縣');
 });

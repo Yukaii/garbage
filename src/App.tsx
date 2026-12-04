@@ -388,6 +388,20 @@ function App() {
       )}
 
       <footer className="hidden border-t border-neutral-200/80 bg-neutral-50 px-4 py-2.5 text-xs text-neutral-500 dark:border-neutral-800/80 dark:bg-neutral-950 dark:text-neutral-400 md:block md:px-6" style={{ paddingLeft: 'max(1.5rem, env(safe-area-inset-left))', paddingRight: 'max(1.5rem, env(safe-area-inset-right))', paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
+        {/* Crawlable links to the static city schedules (scripts/prerender.ts): Google
+            renders this page with JS, so the <noscript> copies in index.html don't count
+            as internal links, and city queries were landing on this page instead. */}
+        <nav aria-label="各縣市垃圾車時間表" className="mx-auto mb-1.5 flex flex-wrap gap-x-3 gap-y-1">
+          {cityRegistry.getAllAdapters().map(adapter => (
+            <a
+              key={adapter.cityId}
+              href={`/${adapter.cityId}/`}
+              className="underline-offset-4 hover:text-sky-600 hover:underline dark:hover:text-sky-400"
+            >
+              {adapter.displayName}垃圾車時間表
+            </a>
+          ))}
+        </nav>
         <div className="mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>
             資料來源：台北市、新北市、台中市與高雄市政府開放資料平台{dataUpdatedAt && `，資料更新於 ${dataUpdatedAt}`}（實際時間以現場清運為準）。
