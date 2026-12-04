@@ -924,9 +924,8 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
           longitude={truckPosition.lng}
           latitude={truckPosition.lat}
           anchor="center"
-          style={{ transition: 'all 1s ease-out' }}
         >
-          <div className="relative flex items-center justify-center" style={{ transition: 'transform 1s ease-out' }}>
+          <div className="relative flex items-center justify-center">
             {/* Pulsing ring effect - only for active trucks */}
             {truckPosition.status === 'active' && (
               <>
