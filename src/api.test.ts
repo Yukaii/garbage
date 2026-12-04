@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { truckStop } from './api';
+import { truckSegment, truckStop } from './api';
 import type { UnifiedTrashCollectionPoint } from './types';
 
 const stop = (arrivalTime: string, departureTime: string) => ({ arrivalTime, departureTime }) as UnifiedTrashCollectionPoint;
@@ -22,4 +22,12 @@ test('truckStop between stops heads to the next one, even across a long break', 
 test('truckStop after the last departure is done', () => {
   expect(truckStop(route, at('2100'))).toEqual({ index: 2, atStop: false, status: 'after' });
   expect(truckStop([], at('2100'))).toBeNull();
+});
+
+test('truckSegment is only set while driving between stops', () => {
+  expect(truckSegment(route, at('1635'))).toBeNull();
+  expect(truckSegment(route, at('1640') + 0.5)).toEqual({ from: 0, to: 1, ratio: 0.5 });
+  // 16:51 → 20:30 is 219 minutes; halfway is 18:40:30
+  expect(truckSegment(route, at('1840') + 0.5)).toEqual({ from: 1, to: 2, ratio: 0.5 });
+  expect(truckSegment(route, at('2100'))).toBeNull();
 });

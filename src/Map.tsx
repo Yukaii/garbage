@@ -7,10 +7,12 @@ import {
   getPointStatus,
   interpolateTruckPosition,
   truckStop,
+  truckSegment,
   groupPointsIntoRoutes,
   compareRouteOrder,
 } from './api';
 import { useRouteGeometry } from './hooks/useRouteGeometry';
+import { positionOnRoute, snapStopsToLine, type StopSnap } from './utils/routeLine';
 import type { TaipeiClock } from './utils/taipeiTime';
 import { COLLECTION_TYPE_LABELS, nextServiceDay, typesOn } from './cities/schedule';
 import { weekdayLabel } from './utils/taipeiTime';
@@ -212,14 +214,39 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   })();
   const [sheetHeight, setSheetHeight] = useState(0);
 
-  // Calculate truck position for selected route
-  const truckPosition = useMemo(() => {
-    if (routeStops.length === 0 || isRouteOffToday) return null;
-    return interpolateTruckPosition(routeStops, currentTimeMinutes);
-  }, [routeStops, isRouteOffToday, currentTimeMinutes]);
-
   // Road-following geometry for the selected route (null → straight-line fallback below)
   const routeGeometry = useRouteGeometry(filteredPoints, !!selectedRoute);
+
+  // Each truck/trip's line with that trip's stops matched to it (indexed by route position), so
+  // the truck can follow the roads. Lines without a trip tag (one truck) take every stop.
+  const routeLines = useMemo(() => {
+    if (!routeGeometry || routeStops.length === 0) return [];
+    return routeGeometry.features.map(feature => {
+      const carSeq = feature.properties.carSeq;
+      const indices = routeStops.flatMap((stop, index) => (!carSeq || stop.carSeq === carSeq ? [index] : []));
+      const matched = snapStopsToLine(
+        feature.geometry.coordinates,
+        indices.map(index => [parseFloat(routeStops[index].longitude), parseFloat(routeStops[index].latitude)] as [number, number]),
+      );
+      const snaps: StopSnap[] = [];
+      indices.forEach((index, k) => {
+        snaps[index] = matched[k];
+      });
+      return { line: feature.geometry.coordinates, snaps };
+    });
+  }, [routeGeometry, routeStops]);
+
+  // Calculate truck position for selected route: on the route line between stops when there is
+  // one, otherwise straight between them
+  const truckPosition = useMemo(() => {
+    if (routeStops.length === 0 || isRouteOffToday) return null;
+    const position = interpolateTruckPosition(routeStops, currentTimeMinutes);
+    const segment = truckSegment(routeStops, currentTimeMinutes);
+    // Between two trips (第1車 → 第2車) the truck isn't on the route; don't draw it on a made-up line
+    if (segment && routeStops[segment.from].carSeq !== routeStops[segment.to].carSeq) return null;
+    const onLine = position && segment ? positionOnRoute(routeLines, segment.from, segment.to, segment.ratio) : null;
+    return position && onLine ? { ...position, lng: onLine[0], lat: onLine[1] } : position;
+  }, [routeStops, isRouteOffToday, currentTimeMinutes, routeLines]);
 
   // Auto-fit bounds when route is selected
   useEffect(() => {

@@ -164,6 +164,8 @@ export interface RouteGeometry {
       distance_km: number;
       duration_min: number | null;
       valhalla_config: string;
+      /** Which truck/trip this line is for (Taipei's 第1車…), set by useRouteGeometry. */
+      carSeq?: string;
     };
   }>;
 }

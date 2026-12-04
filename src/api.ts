@@ -229,6 +229,21 @@ export function truckStop(
   return { index: routePoints.length - 1, atStop: false, status: 'after' };
 }
 
+/** While the truck is driving between two stops: which two, and how far along by time (0–1). */
+export function truckSegment(
+  routePoints: UnifiedTrashCollectionPoint[],
+  currentMinutes: number,
+): { from: number; to: number; ratio: number } | null {
+  for (let i = 0; i < routePoints.length - 1; i++) {
+    const departed = parseTimeToMinutes(routePoints[i].departureTime);
+    const arrives = parseTimeToMinutes(routePoints[i + 1].arrivalTime);
+    if (currentMinutes > departed && currentMinutes < arrives) {
+      return { from: i, to: i + 1, ratio: (currentMinutes - departed) / (arrives - departed) };
+    }
+  }
+  return null;
+}
+
 // Interpolate truck position along route based on current time
 export function interpolateTruckPosition(
   routePoints: UnifiedTrashCollectionPoint[],
