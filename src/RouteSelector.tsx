@@ -116,7 +116,7 @@ export default function RouteSelector({
   // Desktop Sidebar
   const renderDesktopSidebar = () => (
     <div
-      className={`hidden md:block absolute left-0 top-0 h-full transition-all duration-300 group ${
+      className={`hidden md:block absolute left-0 top-0 h-full group ${
         isExpanded ? 'w-80 is-expanded' : 'w-12'
       }`}
       style={{ zIndex: 10, pointerEvents: 'none' }}
@@ -140,7 +140,8 @@ export default function RouteSelector({
 
       {/* Sidebar Content */}
       {isExpanded && (
-        <div className="flex h-full w-full flex-col border-r border-neutral-200/80 bg-white/95 shadow-xl backdrop-blur-md dark:border-neutral-800/80 dark:bg-neutral-900/95" style={{ pointerEvents: 'auto' }}>
+        // Fixed width that slides in, so the list never reflows mid-animation
+        <div className="animate-slide-in-left flex h-full w-80 flex-col border-r border-neutral-200/80 bg-white/95 shadow-xl backdrop-blur-md dark:border-neutral-800/80 dark:bg-neutral-900/95" style={{ pointerEvents: 'auto' }}>
           <div className="border-b border-neutral-200/80 px-4 py-3 pt-14 dark:border-neutral-800/80">
             <div className="mb-3 flex items-center gap-2">
               <Route className="h-4 w-4 text-neutral-700 dark:text-neutral-300" />
