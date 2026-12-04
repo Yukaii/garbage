@@ -241,11 +241,13 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   const truckPosition = useMemo(() => {
     if (routeStops.length === 0 || isRouteOffToday) return null;
     const position = interpolateTruckPosition(routeStops, currentTimeMinutes);
+    // Before the first stop and after the last the truck isn't on the route either; the header says so
+    if (position?.status !== 'active') return null;
     const segment = truckSegment(routeStops, currentTimeMinutes);
     // Between two trips (第1車 → 第2車) the truck isn't on the route; don't draw it on a made-up line
     if (segment && routeStops[segment.from].carSeq !== routeStops[segment.to].carSeq) return null;
-    const onLine = position && segment ? positionOnRoute(routeLines, segment.from, segment.to, segment.ratio) : null;
-    return position && onLine ? { ...position, lng: onLine[0], lat: onLine[1] } : position;
+    const onLine = segment ? positionOnRoute(routeLines, segment.from, segment.to, segment.ratio) : null;
+    return onLine ? { ...position, lng: onLine[0], lat: onLine[1] } : position;
   }, [routeStops, isRouteOffToday, currentTimeMinutes, routeLines]);
 
   // Auto-fit bounds when route is selected
@@ -951,24 +953,16 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
           longitude={truckPosition.lng}
           latitude={truckPosition.lat}
           anchor="center"
+          // Above the numbered stop markers (z 1–3), including the stop it's parked at
+          style={{ zIndex: 4 }}
         >
           <div className="relative flex items-center justify-center">
-            {/* Pulsing ring effect - only for active trucks */}
-            {truckPosition.status === 'active' && (
-              <>
-                <div className="absolute h-12 w-12 animate-ping rounded-full bg-green-500 opacity-30" />
-                <div className="absolute h-10 w-10 rounded-full bg-green-500 opacity-50" />
-              </>
-            )}
+            {/* Pulsing ring: only drawn while the truck is out on the route */}
+            <div className="absolute h-12 w-12 animate-ping rounded-full bg-green-500 opacity-30 motion-reduce:animate-none" />
+            <div className="absolute h-10 w-10 rounded-full bg-green-500 opacity-50" />
 
-            {/* Truck icon with status-based colors */}
-            <div className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white shadow-lg dark:border-neutral-900 ${
-              truckPosition.status === 'active'
-                ? 'bg-green-600'
-                : truckPosition.status === 'before'
-                ? 'bg-neutral-400'
-                : 'bg-neutral-500'
-            }`}>
+            {/* Truck icon */}
+            <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-green-600 shadow-lg dark:border-neutral-900">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -986,14 +980,8 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
               </svg>
             </div>
 
-            {/* Progress label with status */}
-            <div className={`absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-lg px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow-md ${
-              truckPosition.status === 'active'
-                ? 'bg-green-600'
-                : truckPosition.status === 'before'
-                ? 'bg-neutral-500'
-                : 'bg-neutral-600'
-            }`}>
+            {/* Where it's headed, same wording as the route header */}
+            <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-lg bg-green-600 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow-md">
               {routeTruck && truckSummary(routeStops, routeTruck, currentTimeMinutes)}
             </div>
           </div>
