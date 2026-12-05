@@ -160,6 +160,10 @@ export const ko: Messages = {
     householdBan: '가정용 쓰레기 투기 금지 (위반 시 최대 NT$6,000 벌금)',
     legend: '길거리 쓰레기통',
     taipeiOnly: '길거리 쓰레기통은 현재 타이베이시 데이터만 있습니다',
+    cardTip: '지도 왼쪽의 쓰레기통 버튼으로 언제든지 이 레이어를 숨기거나 다시 표시할 수 있습니다',
+    hideLayer: '쓰레기통 숨기기',
+    reenableHint: '쓰레기통을 숨겼습니다. 이 버튼을 누르면 다시 표시됩니다',
+    dismiss: '확인',
   },
 
   starred: {

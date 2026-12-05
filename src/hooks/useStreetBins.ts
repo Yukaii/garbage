@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { parseStreetBins, STREET_BINS_URL, type StreetBin } from '../utils/streetBins';
 
 const STORAGE_KEY = 'layers.streetBins';
+/** Set once the visitor has used the toggle, so the how-to-toggle guidance stops showing. */
+const GUIDED_KEY = 'layers.streetBins.guided';
 
 // localStorage access lives outside the hook: React Compiler can't analyze try/catch around value blocks
 function readSetting(): boolean {
@@ -18,6 +20,32 @@ function writeSetting(shown: boolean) {
   } catch {
     // Private mode: the choice just isn't remembered
   }
+}
+
+function readGuided(): boolean {
+  try {
+    return localStorage.getItem(GUIDED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeGuided() {
+  try {
+    localStorage.setItem(GUIDED_KEY, '1');
+  } catch {
+    // Private mode: the guidance just shows again next visit
+  }
+}
+
+/** Whether the visitor has toggled the layer before (first-time guidance shows until then). */
+export function useStreetBinsGuided(): [boolean, () => void] {
+  const [guided, setGuided] = useState(readGuided);
+  const markGuided = () => {
+    setGuided(true);
+    writeGuided();
+  };
+  return [guided, markGuided];
 }
 
 /** Whether the street-bin layer is shown: on by default, the visitor's choice remembered per device. */

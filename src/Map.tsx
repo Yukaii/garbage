@@ -17,7 +17,7 @@ import { isLiveCity, LIVE_CITIES, type LiveCity } from './live/feeds';
 import { findRouteTruck, liveTruckStop, minutesSince, routeKeysByVehicle, shortPlace } from './live/join';
 import { estimateTruckPosition } from './live/estimate';
 import { BIN_COLOR, registerMapIcons } from './utils/mapIcons';
-import { useStreetBins, useStreetBinsSetting } from './hooks/useStreetBins';
+import { useStreetBins, useStreetBinsGuided, useStreetBinsSetting } from './hooks/useStreetBins';
 import { streetBinsGeoJson, type StreetBin } from './utils/streetBins';
 import { positionOnRoute, snapStopsToLine, type StopSnap } from './utils/routeLine';
 import type { TaipeiClock } from './utils/taipeiTime';
@@ -131,6 +131,15 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   const taipeiInView = viewportBounds !== null && getCitiesInViewport(viewportBounds, currentZoom).includes('taipei');
   const streetBins = useStreetBins(binsShown && taipeiInView);
   const [binPopup, setBinPopup] = useState<StreetBin | null>(null);
+  // First-time guidance: a tip on the bin card until the toggle has been used, and a callout on
+  // the button the first time the layer is hidden, so people know how to bring bins back
+  const [binsGuided, markBinsGuided] = useStreetBinsGuided();
+  const [showBinsReenableHint, setShowBinsReenableHint] = useState(false);
+  useEffect(() => {
+    if (!showBinsReenableHint) return;
+    const timer = setTimeout(() => setShowBinsReenableHint(false), 8000);
+    return () => clearTimeout(timer);
+  }, [showBinsReenableHint]);
   const binsVisible = binsShown && !selectedRoute;
   const binsGeoJson = streetBinsGeoJson(streetBins);
   // One card at a time: opening a stop closes the bin card
@@ -767,11 +776,14 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     setMapStyleType(prev => prev === 'street' ? 'satellite' : 'street');
   };
 
-  const toggleStreetBins = () => {
+  const toggleStreetBins = (source: 'button' | 'card' = 'button') => {
     const next = !binsShown;
     setBinsShown(next);
     if (!next) setBinPopup(null);
-    track('toggle_street_bins', { enabled: next });
+    track('toggle_street_bins', { enabled: next, source });
+    // The first time bins are hidden, point at the button that brings them back
+    setShowBinsReenableHint(!next && !binsGuided);
+    markBinsGuided();
     // Turned on somewhere with no data: say why nothing appears
     if (next && !taipeiInView) setShareToast({ message: t.bins.taipeiOnly, type: 'success' });
   };
@@ -1272,6 +1284,15 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
               <p className="m-0 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
                 {binPopup.kind === 'venue' ? t.bins.venueNote : t.bins.householdBan}
               </p>
+              {/* Until the toggle has been used once: where to turn this layer off and on */}
+              {!binsGuided && (
+                <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-neutral-100 px-2.5 py-2 text-[11px] leading-snug text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                  <span className="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded bg-violet-600 text-white" aria-hidden="true">
+                    <Trash2 className="h-2.5 w-2.5" />
+                  </span>
+                  <span>{t.bins.cardTip}</span>
+                </div>
+              )}
               <a
                 href={`https://www.google.com/maps/dir/?api=1&destination=${binPopup.lat},${binPopup.lng}&travelmode=walking`}
                 target="_blank"
@@ -1282,6 +1303,13 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                 <Navigation className="h-3.5 w-3.5" />
                 <span>{t.stop.navigate}</span>
               </a>
+              <button
+                type="button"
+                onClick={() => toggleStreetBins('card')}
+                className="mt-1.5 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg bg-transparent text-xs font-medium text-neutral-500 transition-colors outline-none hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+              >
+                {t.bins.hideLayer}
+              </button>
             </div>
           </div>
         </Popup>
@@ -1423,7 +1451,9 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         mapStyleType={mapStyleType}
         onMapStyleToggle={toggleMapStyle}
         streetBinsShown={binsShown}
-        onStreetBinsToggle={toggleStreetBins}
+        onStreetBinsToggle={() => toggleStreetBins('button')}
+        streetBinsHint={showBinsReenableHint ? t.bins.reenableHint : null}
+        onStreetBinsHintDismiss={() => setShowBinsReenableHint(false)}
         onLocateClick={handleLocate}
         isLocating={isLocating}
       />

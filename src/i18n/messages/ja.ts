@@ -160,6 +160,10 @@ export const ja: Messages = {
     householdBan: '家庭ごみの投入禁止（違反者は最高 6,000 台湾ドルの罰金）',
     legend: '街頭ゴミ箱',
     taipeiOnly: '街頭ゴミ箱は現在、台北市のデータのみです',
+    cardTip: '地図左側のゴミ箱ボタンで、このレイヤーをいつでも非表示・再表示できます',
+    hideLayer: 'ゴミ箱を非表示',
+    reenableHint: 'ゴミ箱を非表示にしました。このボタンで再表示できます',
+    dismiss: 'OK',
   },
 
   starred: {

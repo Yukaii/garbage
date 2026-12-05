@@ -171,6 +171,10 @@ export const zhTW = {
     householdBan: '嚴禁投入家用垃圾，違者重罰新臺幣 6,000 元',
     legend: '行人清潔箱',
     taipeiOnly: '行人清潔箱目前僅有臺北市資料',
+    cardTip: '點地圖左側的清潔箱按鈕，可隨時隱藏或重新顯示這個圖層',
+    hideLayer: '隱藏清潔箱',
+    reenableHint: '已隱藏清潔箱，點這個按鈕可重新顯示',
+    dismiss: '知道了',
   },
 
   starred: {

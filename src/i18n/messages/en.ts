@@ -163,6 +163,10 @@ export const en: Messages = {
     householdBan: 'No household waste. Fines up to NT$6,000.',
     legend: 'Street bins',
     taipeiOnly: 'Street bins are only available for Taipei so far',
+    cardTip: 'Use the bin button on the left of the map to hide or show this layer anytime',
+    hideLayer: 'Hide bins',
+    reenableHint: 'Bins hidden. Tap this button to show them again',
+    dismiss: 'Got it',
   },
 
   starred: {
