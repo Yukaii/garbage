@@ -4,6 +4,7 @@ import { cityRegistry } from './cities/cityRegistry';
 import type { City } from './api';
 import { useState, useEffect, useRef } from 'react';
 import { useI18n } from './i18n';
+import { createSearchTracker, type SearchTracker } from './utils/analytics';
 
 interface NavbarProps {
   selectedCity: City;
@@ -24,7 +25,19 @@ export function Navbar({
 }: NavbarProps) {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isComposingRef = useRef(false);
+  const initialSearchRef = useRef(searchTerm);
+  const searchTrackerRef = useRef<SearchTracker | null>(null);
   const { t } = useI18n();
+
+  useEffect(() => {
+    const tracker = createSearchTracker(undefined, { initialTerm: initialSearchRef.current });
+    searchTrackerRef.current = tracker;
+    return () => {
+      tracker.cancel();
+      searchTrackerRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (isSearchExpanded && inputRef.current) {
@@ -64,14 +77,38 @@ export function Navbar({
               ref={inputRef}
               type="text"
               value={searchTerm}
-              onChange={(e) => onSearchChange(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                onSearchChange(value);
+                searchTrackerRef.current?.onChange(value, isComposingRef.current);
+              }}
+              onCompositionStart={() => {
+                isComposingRef.current = true;
+              }}
+              onCompositionEnd={(e) => {
+                isComposingRef.current = false;
+                searchTrackerRef.current?.onChange(e.currentTarget.value, false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !isComposingRef.current) {
+                  searchTrackerRef.current?.commit(e.currentTarget.value);
+                }
+              }}
+              onBlur={(e) => {
+                if (!isComposingRef.current) {
+                  searchTrackerRef.current?.commit(e.currentTarget.value);
+                }
+              }}
               placeholder={t.navbar.searchPlaceholder}
               className={`h-9 w-full rounded-lg border border-neutral-200 bg-neutral-100/80 pl-9 ${isSearchExpanded ? 'pr-24' : 'pr-14'} text-sm text-neutral-900 placeholder-neutral-400 transition-colors focus:border-neutral-400 focus:bg-white focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-600 dark:focus:bg-neutral-900`}
             />
             {searchTerm ? (
               <button
                 type="button"
-                onClick={() => onSearchChange('')}
+                onClick={() => {
+                  onSearchChange('');
+                  searchTrackerRef.current?.onChange('');
+                }}
                 className="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-400 transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
                 aria-label={t.navbar.clearSearch}
               >

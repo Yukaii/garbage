@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { aggregateStops, cityMeta, escapeHtml, formatSchedule } from './prerender';
+import { aggregateStops, analyticsTag, cityMeta, escapeHtml, formatSchedule, renderSchedulePage } from './prerender';
 import type { UnifiedTrashCollectionPoint } from '../src/types';
 
 const stop: UnifiedTrashCollectionPoint = {
@@ -47,4 +47,30 @@ test('county index meta counts townships, not districts', () => {
   const { title, description } = cityMeta('彰化縣', [['彰化市', 10], ['鹿港鎮', 5]]);
   expect(title).toBe('彰化縣垃圾車時間表｜2 鄉鎮市停靠點、路線與時間查詢');
   expect(description).toStartWith('依鄉鎮市查詢彰化縣');
+});
+
+test('static schedule pages omit GA tag when VITE_GA_ID is empty', () => {
+  expect(analyticsTag(undefined, 'taipei', '大安區')).toBe('');
+  expect(analyticsTag('', 'taipei')).toBe('');
+  expect(analyticsTag('   ', 'taipei')).toBe('');
+
+  const html = renderSchedulePage('taipei', '大安區', '<p>stops</p>', undefined, '');
+  expect(html).not.toContain('googletagmanager.com/gtag/js');
+  expect(html).not.toContain('open_map');
+  expect(html).not.toContain('utm_');
+});
+
+test('static district and city pages include async GA tag and open_map click event without UTM params', () => {
+  const districtHtml = renderSchedulePage('taipei', '大安區', '<p>stops</p>', undefined, 'G-TEST1234');
+  expect(districtHtml).toContain('<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST1234"></script>');
+  expect(districtHtml).toContain(`gtag('config',"G-TEST1234")`);
+  expect(districtHtml).toContain('data-open-map');
+  expect(districtHtml).toContain(`gtag('event','open_map',{"city":"taipei","district":"大安區","from":"schedule_page","transport_type":"beacon"})`);
+  expect(districtHtml).not.toContain('utm_');
+
+  const cityHtml = renderSchedulePage('new-taipei', undefined, '<p>index</p>', undefined, 'G-TEST1234');
+  expect(cityHtml).toContain('<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST1234"></script>');
+  expect(cityHtml).toContain(`gtag('event','open_map',{"city":"new-taipei","from":"schedule_page","transport_type":"beacon"})`);
+  expect(cityHtml).not.toContain('"district"');
+  expect(cityHtml).not.toContain('utm_');
 });
