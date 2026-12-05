@@ -3,6 +3,7 @@ import { Info, X, Bug } from 'lucide-react';
 import { getPlatformInfo } from './utils/platform';
 import { formatDataDate, type DataMeta } from './hooks/useDataMeta';
 import { cityRegistry, type City } from './cities/cityRegistry';
+import { LIVE_CITIES, LIVE_SOURCES } from './live/feeds';
 import { formatList, useI18n } from './i18n';
 import { LOCALE_HTML_LANG } from './i18n/locales';
 
@@ -200,6 +201,13 @@ export default function AboutModal({
                   <UpdatedAt meta={dataMeta} city={city} />
                 </li>
               ))}
+              {LIVE_CITIES.map(city => (
+                <li key={`live-${city}`}>
+                  <a href={LIVE_SOURCES[city].dataset} target="_blank" rel="noopener noreferrer" className={LINK}>
+                    {t.about.liveSources[city]}
+                  </a>
+                </li>
+              ))}
               <li>
                 <a href="https://www.tgos.tw/" target="_blank" rel="noopener noreferrer" className={LINK}>
                   {t.about.tgos}
@@ -207,6 +215,7 @@ export default function AboutModal({
                 <span className="ml-1 text-xs text-neutral-500 dark:text-neutral-400">{t.about.tgosNote}</span>
               </li>
             </ul>
+            <p className="mt-3 text-xs text-neutral-500 md:text-sm dark:text-neutral-400">{t.about.liveNote}</p>
           </section>
 
           <section>

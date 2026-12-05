@@ -123,6 +123,19 @@ export const ko: Messages = {
     allStops: (count: number) => `전체 ${count}곳`,
   },
 
+  live: {
+    gps: '실시간 GPS',
+    estimate: '시간표 추정',
+    updated: (minutes: number) => (minutes < 1 ? '방금 업데이트' : `${minutes}분 전 업데이트`),
+    headingTo: (stop: number) => `${stop}번으로 이동 중`,
+    moving: '이동 중',
+    near: (place: string) => `${place} 근처`,
+    estimateNote: '시간표로 추정한 위치이며 실시간 GPS가 아닙니다',
+    liveNote: (agency: string, updated: string) => `${agency} GPS · ${updated}`,
+    agencies: { 'new-taipei': '신베이시 환경보호국', taichung: '타이중시 환경보호국' },
+    viewTruckRoute: (route: string) => `${route} 노선 보기`,
+  },
+
   stop: {
     arriveLeave: (arrive: string, leave: string) => `${arrive} 도착 · ${leave} 출발`,
     position: (stop: number, total: number) => `${stop}/${total}번`,
@@ -223,6 +236,11 @@ export const ko: Messages = {
       changhua: '환경부 환경관리서 전국 쓰레기차 노선 조회: 장화현',
       yunlin: '환경부 환경관리서 전국 쓰레기차 노선 조회: 윈린현',
     },
+    liveSources: {
+      'new-taipei': '신베이시 공공데이터: 쓰레기차 현재 위치(실시간 GPS)',
+      taichung: '타이중시 공공데이터: 쓰레기차·재활용 수거차 위치 정보(실시간 GPS)',
+    },
+    liveNote: '다른 시·현은 쓰레기차 실시간 위치를 공개하지 않아, 지도의 쓰레기차는 시간표로 추정한 위치예요.',
     tgos: '내정부 TGOS: 지오코딩 서비스',
     tgosNote: '(타이중시, 가오슝시, 장화현, 윈린현 주소 좌표 변환)',
     updatedAt: (date: string) => `(${date} 업데이트)`,

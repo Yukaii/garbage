@@ -6,6 +6,8 @@
 /src/*
 !/src/cities
 !/src/types.ts
+# Live truck feeds (the /live proxy)
+!/src/live
 # Shared by the adapters (Taiwan time) and the MCP query layer
 !/src/utils
 /src/utils/*

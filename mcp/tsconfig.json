@@ -20,8 +20,13 @@
   "include": [
     "src",
     "handler.ts",
+    "live.ts",
     "dev.ts",
     "../src/cities",
+    "../src/live",
     "../src/types.ts"
+  ],
+  "exclude": [
+    "../src/**/*.test.ts"
   ]
 }

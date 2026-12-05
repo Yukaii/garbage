@@ -132,6 +132,20 @@ export const zhTW = {
     allStops: (count: number) => `全部 ${count} 站`,
   },
 
+  /** Where the truck is: live GPS (New Taipei, Taichung) or estimated from the timetable */
+  live: {
+    gps: '即時 GPS',
+    estimate: '班表預估',
+    updated: (minutes: number) => (minutes < 1 ? '剛更新' : `${minutes} 分鐘前更新`),
+    headingTo: (stop: number) => `前往第 ${stop} 站`,
+    moving: '行駛中',
+    near: (place: string) => `${place}附近`,
+    estimateNote: '依班表推算的位置，不是 GPS 即時位置',
+    liveNote: (agency: string, updated: string) => `${agency} GPS · ${updated}`,
+    agencies: { 'new-taipei': '新北市環保局', taichung: '臺中市環保局' },
+    viewTruckRoute: (route: string) => `查看 ${route} 的路線`,
+  },
+
   stop: {
     arriveLeave: (arrive: string, leave: string) => `${arrive} 抵達 · ${leave} 離開`,
     position: (stop: number, total: number) => `第 ${stop}/${total} 站`,
@@ -219,6 +233,11 @@ export const zhTW = {
       changhua: '環境部環境管理署全國垃圾車清運路線查詢網：彰化縣清運路線與停靠點',
       yunlin: '環境部環境管理署全國垃圾車清運路線查詢網：雲林縣清運路線與停靠點',
     } satisfies Record<City, string> as Record<City, string>,
+    liveSources: {
+      'new-taipei': '新北市政府資料開放平台：垃圾清運車輛所在位置（即時 GPS）',
+      taichung: '台中市政府資料開放平台：垃圾清運及資源回收車動態資訊（即時 GPS）',
+    },
+    liveNote: '其他縣市未公開垃圾車即時位置，地圖上的車輛是依班表推算的預估位置。',
     tgos: '內政部地理資訊圖資雲服務平台（TGOS）：地理編碼服務',
     tgosNote: '（台中市、高雄市、彰化縣、雲林縣地址座標轉換）',
     updatedAt: (date: string) => `（資料更新於 ${date}）`,

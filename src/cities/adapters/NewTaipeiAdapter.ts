@@ -68,6 +68,7 @@ export class NewTaipeiAdapter extends CityDataAdapter<NewTaipeiTrashCollectionPo
       location: point.name,
       route: point.linename,
       carSeq: point.linename, // New Taipei uses linename as both route and car identifier
+      vehicleKey: point.lineid, // The live GPS feed's lineid
       arrivalTime,
       departureTime,
       longitude: point.longitude,

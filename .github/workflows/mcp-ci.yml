@@ -7,6 +7,7 @@ on:
       - 'src/cities/**'
       - 'src/types.ts'
       - 'src/utils/taipeiTime.ts'
+      - 'src/live/**'
   push:
     branches: [main]
     paths:
@@ -14,6 +15,7 @@ on:
       - 'src/cities/**'
       - 'src/types.ts'
       - 'src/utils/taipeiTime.ts'
+      - 'src/live/**'
 
 jobs:
   test:

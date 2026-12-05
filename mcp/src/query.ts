@@ -8,6 +8,8 @@ export interface PointDto {
   village: string;
   location: string;
   route: string;
+  /** The truck's key in the live GPS feed (New Taipei, Taichung): matches `key` from get_live_trucks. */
+  vehicleKey?: string;
   arrivalTime: string;
   departureTime: string;
   latitude: number;
@@ -66,6 +68,7 @@ export function toDto(p: UnifiedTrashCollectionPoint, distanceMeters?: number, n
     village: p.village,
     location: p.location,
     route: p.route,
+    ...(p.vehicleKey ? { vehicleKey: p.vehicleKey } : {}),
     arrivalTime: formatTime(p.arrivalTime),
     departureTime: formatTime(p.departureTime),
     latitude: Number(p.latitude),
