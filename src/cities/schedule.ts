@@ -46,3 +46,51 @@ export function nextServiceDay(schedule: CollectionSchedule | undefined, weekday
   }
   return null;
 }
+
+const ALL_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+export interface WeekdayCoverage {
+  /** Number of stops that carry an explicit weekly schedule. */
+  scheduledCount: number;
+  /** Stops served on each ISO weekday (1=Mon .. 7=Sun). */
+  counts: Record<number, number>;
+  /** ISO weekdays with >= 10% of scheduled stops active. */
+  activeDays: number[];
+  /** ISO weekdays with > 0 and < 10% of scheduled stops active (e.g. a few fixed stations). */
+  sparseDays: number[];
+  /** ISO weekdays with 0 scheduled stops active. */
+  offDays: number[];
+  /** True when every scheduled stop serves on the exact same set of weekdays. */
+  uniform: boolean;
+}
+
+/**
+ * Summarize which weekdays a set of stops (a city or district) is collected on.
+ * Used by static schedule pages to state rest days directly from the data.
+ */
+export function summarizeWeekdayCoverage(
+  points: ReadonlyArray<Pick<UnifiedTrashCollectionPoint, 'schedule'>>,
+): WeekdayCoverage {
+  const scheduled = points.filter(point => point.schedule && Object.keys(point.schedule).length > 0);
+  const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+  for (const point of scheduled) {
+    for (const day of ALL_WEEKDAYS) {
+      if (servesOn(point, day)) counts[day] += 1;
+    }
+  }
+  const activeDays: number[] = [];
+  const sparseDays: number[] = [];
+  const offDays: number[] = [];
+  if (scheduled.length > 0) {
+    for (const day of ALL_WEEKDAYS) {
+      if (counts[day] === 0) offDays.push(day);
+      else if (counts[day] / scheduled.length < 0.1) sparseDays.push(day);
+      else activeDays.push(day);
+    }
+  }
+  const uniform =
+    scheduled.length > 0 &&
+    sparseDays.length === 0 &&
+    activeDays.every(day => counts[day] === scheduled.length);
+  return { scheduledCount: scheduled.length, counts, activeDays, sparseDays, offDays, uniform };
+}

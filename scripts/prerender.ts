@@ -1,5 +1,8 @@
 import { cityRegistry, type City } from '../src/cities/cityRegistry';
+import { summarizeWeekdayCoverage, type WeekdayCoverage } from '../src/cities/schedule';
+import { isLiveCity, LIVE_SOURCES } from '../src/live/feeds';
 import type { CollectionSchedule, UnifiedTrashCollectionPoint } from '../src/types';
+import { weekdayLabel } from '../src/utils/taipeiTime';
 import { districtSlugs } from './district-slugs';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -10,7 +13,6 @@ const origin = 'https://garbage.yukai.dev';
 const buildDate = new Date().toISOString().slice(0, 10);
 const collator = new Intl.Collator('zh-TW');
 const types = { garbage: '垃圾', recycling: '資源回收', foodscraps: '廚餘' } as const;
-const weekdays = ['', '一', '二', '三', '四', '五', '六', '日'];
 
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -48,54 +50,157 @@ export function formatSchedule(point: UnifiedTrashCollectionPoint): string {
   for (const type of Object.keys(types) as (keyof CollectionSchedule)[]) {
     const days = point.schedule?.[type];
     if (!days) continue;
-    const label = days.length ? days.map(day => `週${weekdays[day]}`).join('、') : '無排程';
+    const label = days.length ? days.map(weekdayLabel).join('、') : '無排程';
     groups.set(label, [...(groups.get(label) ?? []), types[type]]);
   }
   return [...groups].map(([days, names]) => `${names.join('、')}：${days}`).join('；');
+}
+
+function formatDayList(days: number[]): string {
+  return days.map(weekdayLabel).join('、');
+}
+
+/**
+ * Turn a data-driven `WeekdayCoverage` into a plain-Chinese summary of active and rest days.
+ * Returns an empty string when no stops carry an explicit schedule.
+ */
+export function describeWeekdayCoverage(place: string, coverage: WeekdayCoverage, isCounty = false): string {
+  if (coverage.scheduledCount === 0) return '';
+  const active = formatDayList(coverage.activeDays);
+  if (coverage.uniform) {
+    if (coverage.offDays.length) {
+      return `${place}固定於${active}收運，${formatDayList(coverage.offDays)}停收（國定假日或臨時異動請以當地清潔隊公告為準）。`;
+    }
+    return `${place}週一至週日皆有清運（國定假日或臨時異動請以當地清潔隊公告為準）。`;
+  }
+  const scope = isCounty ? '鄉鎮市與路線' : '路線';
+  const restParts: string[] = [];
+  if (coverage.offDays.length) restParts.push(`${formatDayList(coverage.offDays)}停收`);
+  if (coverage.sparseDays.length) {
+    restParts.push(`${coverage.sparseDays.map(day => `${weekdayLabel(day)}（僅 ${coverage.counts[day]} 筆）`).join('、')}多數路線停收`);
+  }
+  if (restParts.length) {
+    return `${place}各站點清運星期依${scope}而異，主要收運日為${active}；${restParts.join('，')}。`;
+  }
+  return `${place}各站點清運星期依${scope}而異，主要收運日為${active}。`;
+}
+
+function describeRestDaysShort(coverage: WeekdayCoverage): string {
+  if (coverage.scheduledCount === 0) return '依各站點班表';
+  const active = coverage.activeDays.length ? `主要收運：${formatDayList(coverage.activeDays)}` : '';
+  const restParts: string[] = [];
+  if (coverage.offDays.length) restParts.push(`${formatDayList(coverage.offDays)}停收`);
+  if (coverage.sparseDays.length) {
+    restParts.push(`${coverage.sparseDays.map(day => `${weekdayLabel(day)}（僅 ${coverage.counts[day]} 筆）`).join('、')}多數停收`);
+  }
+  return [active, restParts.join('；') || '無固定全市停收日'].filter(Boolean).join('；');
 }
 
 function table(points: UnifiedTrashCollectionPoint[], caption: string): string {
   return `<div class="table-scroll" role="region" aria-label="停靠點時間表" tabindex="0"><table><caption>${escapeHtml(caption)}</caption><thead><tr><th scope="col">路線／車次</th><th scope="col">里別</th><th scope="col">停靠地點</th><th scope="col">抵達時間</th><th scope="col">清運星期</th></tr></thead><tbody>${points.map(point => `<tr><td>${escapeHtml([point.team, point.route, point.carSeq === point.route ? '' : point.carSeq].filter(Boolean).join(' / '))}</td><td>${escapeHtml(point.village || '未提供')}</td><td>${escapeHtml(point.location)}</td><td>${escapeHtml(time(point.arrivalTime))}</td><td>${escapeHtml(formatSchedule(point))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-// City indexes rank for broad queries ("新北垃圾車") but drew ~2% CTR with the
-// district-page title, which repeated the city name; they now say what the page
-// offers (pick a district) and name the districts with the most stops.
-export function cityMeta(city: string, districts: [name: string, stops: number][]): { title: string; description: string } {
+// City indexes rank for broad queries ("新北垃圾車") and live-status queries ("垃圾車動態").
+// Live GPS cities (New Taipei, Taichung) state real-time GPS honestly; Taipei states that the
+// map uses timetable estimates; other cities keep PR #36's title/description for clean comparison.
+export function cityMeta(
+  cityId: City,
+  city: string,
+  districts: [name: string, stops: number][],
+  coverage?: WeekdayCoverage,
+): { title: string; description: string; heading: string } {
   const top = [...districts].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name]) => name);
   // Counties (彰化縣, 雲林縣) are divided into townships, not 區.
   const unit = city.endsWith('縣') ? '鄉鎮市' : '區';
+  const areaLabel = city.endsWith('縣') ? '鄉鎮市' : '行政區';
+  if (isLiveCity(cityId)) {
+    return {
+      title: `${city}垃圾車即時動態與時間表｜${districts.length} ${unit}即時位置、路線查詢`,
+      description: `依${areaLabel}查詢${city}垃圾車與資源回收車時間表：${top.join('、')}等 ${districts.length} ${unit}的停靠地點、路線、里別、清運星期與抵達時間；開啟互動地圖可查看官方即時 GPS 垃圾車動態與位置。`,
+      heading: `${city}垃圾車即時動態與時間表`,
+    };
+  }
+  if (cityId === 'taipei') {
+    const offNote = coverage?.uniform && coverage.offDays.length ? `（${formatDayList(coverage.offDays)}停收）` : '';
+    return {
+      title: `${city}垃圾車時間表｜${districts.length} ${unit}停靠點、路線與班表預估動態`,
+      description: `依${areaLabel}查詢${city}垃圾車與資源回收車時間表${offNote}：${top.join('、')}等 ${districts.length} ${unit}的停靠點、路線與抵達時間。${city}未公開即時 GPS，互動地圖以班表預估車輛動態。`,
+      heading: `${city}垃圾車時間表`,
+    };
+  }
   return {
     title: `${city}垃圾車時間表｜${districts.length} ${unit}停靠點、路線與時間查詢`,
-    description: `依${city.endsWith('縣') ? '鄉鎮市' : '行政區'}查詢${city}垃圾車與資源回收車時間表：${top.join('、')}等 ${districts.length} ${unit}的停靠地點、路線、里別與抵達時間。也可開啟互動地圖找附近站點。`,
+    description: `依${areaLabel}查詢${city}垃圾車與資源回收車時間表：${top.join('、')}等 ${districts.length} ${unit}的停靠地點、路線、里別與抵達時間。也可開啟互動地圖找附近站點。`,
+    heading: `${city}垃圾車時間表`,
   };
 }
 
 const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
-// Same GA4 property as the map app so Google -> static schedule -> map stays one session.
+// Same GA4 property as the map app so Google -> static page -> map stays one session.
 // Skipped when VITE_GA_ID is empty; no UTM params on internal links (they reset attribution).
-export function analyticsTag(gaId: string | undefined, city: City, district?: string): string {
+export function analyticsTag(gaId: string | undefined, city?: City, district?: string): string {
   const id = gaId?.trim();
   if (!id) return '';
-  const eventParams = district
-    ? { city, district, from: 'schedule_page', transport_type: 'beacon' }
-    : { city, from: 'schedule_page', transport_type: 'beacon' };
+  const eventParams = city
+    ? (district
+      ? { city, district, from: 'schedule_page', transport_type: 'beacon' }
+      : { city, from: 'schedule_page', transport_type: 'beacon' })
+    : { from: 'live_page', transport_type: 'beacon' };
   return `<script async src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${safeJson(id)});document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[data-open-map]');if(a)gtag('event','open_map',${safeJson(eventParams)});});</script>`;
+}
+
+function renderDocument(
+  path: string,
+  title: string,
+  description: string,
+  crumbs: { name: string; path: string }[],
+  jsonLd: Record<string, unknown>,
+  mainHtml: string,
+  ga = '',
+): string {
+  const head = `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${origin}${path}"><link rel="alternate" type="text/plain" href="/llms.txt" title="AI 網站指南"><style>body{font:1rem/1.7 system-ui,sans-serif;color:#17212b;background:#fff;max-width:76rem;margin:auto;padding:1.25rem}a{color:#0756a0}h1{line-height:1.3}nav ul{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding-left:1.25rem}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}caption{text-align:left;font-weight:bold;padding:.75rem 0}th,td{border:1px solid #cbd5e1;padding:.4rem .6rem;text-align:left;vertical-align:top}th{background:#edf2f7}td:nth-child(4){white-space:nowrap}footer{margin-top:2rem}</style><script type="application/ld+json">${safeJson(jsonLd)}</script>${ga}</head>`;
+  return `<!doctype html><html lang="zh-TW">${head}<body><header><nav aria-label="麵包屑">${crumbs.map(crumb => `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`).join(' › ')}</nav></header><main>${mainHtml}</main><footer><a href="/">互動垃圾車地圖</a> · <a href="/live/">各縣市即時動態</a> · <a href="/llms.txt">AI 網站指南（llms.txt）</a> · <a href="https://mcp.garbage.yukai.dev/mcp">唯讀 MCP 伺服器</a></footer></body></html>`;
+}
+
+function cityStatusSection(cityId: City, city: string, coverage: WeekdayCoverage): string {
+  const scheduleText = describeWeekdayCoverage(city, coverage, city.endsWith('縣'));
+  const scheduleHtml = scheduleText
+    ? `<p><strong>清運星期與休息日：</strong>${escapeHtml(scheduleText)}開啟互動地圖後，今日停收的站點會自動以灰階顯示，方便確認今天有沒有垃圾車。</p>`
+    : '';
+  if (isLiveCity(cityId)) {
+    return `<section aria-label="即時動態與清運休息日"><h2>${escapeHtml(city)}垃圾車即時動態與清運休息日</h2><p>互動地圖會顯示${escapeHtml(city)}政府公開的<a href="${LIVE_SOURCES[cityId].dataset}">垃圾車即時 GPS 位置</a>（每 30 秒更新，僅顯示 10 分鐘內回報的車輛；未回報路線則以「班表預估」標示）。更多縣市支援情形請見<a href="/live/">各縣市垃圾車即時動態說明</a>。</p>${scheduleHtml}</section>`;
+  }
+  if (cityId === 'taipei') {
+    return `<section aria-label="即時動態說明與清運休息日"><h2>${escapeHtml(city)}有垃圾車即時動態嗎？</h2><p>${escapeHtml(city)}目前未公開可供查詢的垃圾車即時 GPS 位置，因此互動地圖上的車輛是依公開時刻表推算的「班表預估」位置，而非即時 GPS；實際到站時間請以現場清運為準。想了解哪些縣市支援即時 GPS，請見<a href="/live/">各縣市垃圾車即時動態說明</a>。</p>${scheduleHtml}</section>`;
+  }
+  return `<section aria-label="清運休息日與地圖車輛位置說明"><h2>${escapeHtml(city)}清運星期與地圖車輛位置說明</h2><p>${escapeHtml(city)}目前在本站尚未提供垃圾車即時 GPS 位置，互動地圖上的車輛是依公開時刻表推算的「班表預估」位置，並非即時 GPS；實際到站時間請以現場清運為準。詳見<a href="/live/">各縣市垃圾車即時動態說明</a>。</p>${scheduleHtml}</section>`;
+}
+
+function districtStatusNote(cityId: City, city: string, place: string, coverage: WeekdayCoverage): string {
+  const scheduleText = describeWeekdayCoverage(place, coverage, city.endsWith('縣'));
+  const scheduleHtml = scheduleText ? `<p><strong>清運星期與休息日：</strong>${escapeHtml(scheduleText)}</p>` : '';
+  const liveHtml = isLiveCity(cityId)
+    ? `<p>互動地圖支援${escapeHtml(city)}官方即時 GPS 追蹤（未回報路線以「班表預估」標示），詳見<a href="/live/">各縣市即時動態說明</a>。</p>`
+    : `<p>${escapeHtml(city)}目前在本站未提供即時 GPS，互動地圖上的車輛位置為「班表預估」，詳見<a href="/live/">各縣市即時動態說明</a>。</p>`;
+  return `${scheduleHtml}${liveHtml}`;
 }
 
 export function renderSchedulePage(
   cityId: City,
   district: string | undefined,
   body: string,
-  meta?: { title: string; description: string },
+  meta?: { title: string; description: string; heading?: string },
   gaId: string | undefined = process.env.VITE_GA_ID,
 ): string {
-  const city = cityRegistry.getAdapter(cityId).displayName;
+  const adapter = cityRegistry.getAdapter(cityId);
+  const city = adapter.displayName;
   const place = district ? `${city}${district}` : city;
   const path = `/${cityId}/${district ? `${districtSlugs[cityId][district]}/` : ''}`;
   const title = meta?.title ?? `${district || city}垃圾車時間表｜${city}垃圾車與資源回收車停靠點`;
   const description = meta?.description ?? `查詢${place}垃圾車與資源回收車停靠點、路線、里別、抵達時間及來源提供的清運星期。免 JavaScript 瀏覽時間表，也可開啟互動地圖搜尋附近站點。`;
+  const heading = meta?.heading ?? `${place}垃圾車時間表`;
+  const liveCityIndex = !district && isLiveCity(cityId);
   const crumbs = [{ name: '垃圾車地圖', path: '/' }, { name: city, path: `/${cityId}/` },
     ...(district ? [{ name: district, path }] : [])];
   const jsonLd = {
@@ -103,15 +208,92 @@ export function renderSchedulePage(
       { '@type': 'BreadcrumbList', itemListElement: crumbs.map((crumb, index) => ({
         '@type': 'ListItem', position: index + 1, name: crumb.name, item: origin + crumb.path,
       })) },
-      { '@type': 'Dataset', name: `${place}垃圾車停靠點與清運時間表`, description,
+      { '@type': 'Dataset',
+        name: liveCityIndex ? `${place}垃圾車即時動態、停靠點與清運時間表` : `${place}垃圾車停靠點與清運時間表`,
+        description,
         url: origin + path, inLanguage: 'zh-TW', spatialCoverage: place,
-        isBasedOn: origin + cityRegistry.getAdapter(cityId).dataUrl,
-        variableMeasured: ['路線', '里別', '停靠地點', '抵達時間', '清運星期'],
+        isBasedOn: liveCityIndex ? [origin + adapter.dataUrl, LIVE_SOURCES[cityId].dataset] : origin + adapter.dataUrl,
+        variableMeasured: liveCityIndex
+          ? ['路線', '里別', '停靠地點', '抵達時間', '清運星期', '即時 GPS 位置']
+          : ['路線', '里別', '停靠地點', '抵達時間', '清運星期'],
       },
     ],
   };
   const ga = analyticsTag(gaId, cityId, district);
-  return `<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${origin}${path}"><link rel="alternate" type="text/plain" href="/llms.txt" title="AI 網站指南"><style>body{font:1rem/1.7 system-ui,sans-serif;color:#17212b;background:#fff;max-width:76rem;margin:auto;padding:1.25rem}a{color:#0756a0}h1{line-height:1.3}nav ul{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding-left:1.25rem}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}caption{text-align:left;font-weight:bold;padding:.75rem 0}th,td{border:1px solid #cbd5e1;padding:.4rem .6rem;text-align:left;vertical-align:top}th{background:#edf2f7}td:nth-child(4){white-space:nowrap}footer{margin-top:2rem}</style><script type="application/ld+json">${safeJson(jsonLd)}</script>${ga}</head><body><header><nav aria-label="麵包屑">${crumbs.map(crumb => `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`).join(' › ')}</nav></header><main><h1>${escapeHtml(place)}垃圾車時間表</h1><p>${escapeHtml(description)}</p><p><a href="${origin}/?q=${encodeURIComponent(district || city)}" data-open-map>開啟互動地圖搜尋${escapeHtml(district || city)}</a></p><p>頁面建置日期：<time datetime="${buildDate}">${buildDate}</time>（非資料更新日期）。時間為台灣時間，依政府開放資料整理；實際清運請以當地清潔隊公告為準。來源未提供星期不代表每日清運。</p>${body}</main><footer><a href="/">互動垃圾車地圖</a> · <a href="/llms.txt">AI 網站指南（llms.txt）</a> · <a href="https://mcp.garbage.yukai.dev/mcp">唯讀 MCP 伺服器</a></footer></body></html>`;
+  const mapTarget = district || city;
+  const mapLinkLabel = isLiveCity(cityId)
+    ? (district ? `開啟互動地圖查看${district}站點與即時 GPS 位置` : `開啟互動地圖查看${city}垃圾車即時動態與 GPS 位置`)
+    : `開啟互動地圖搜尋${mapTarget}（依班表預估車輛位置）`;
+  const mainHtml = `<h1>${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p><p><a href="${origin}/?q=${encodeURIComponent(mapTarget)}" data-open-map>${escapeHtml(mapLinkLabel)}</a></p><p>頁面建置日期：<time datetime="${buildDate}">${buildDate}</time>（非資料更新日期）。時間為台灣時間，依政府開放資料整理；實際清運請以當地清潔隊公告為準。來源未提供星期不代表每日清運。</p>${body}`;
+  return renderDocument(path, title, description, crumbs, jsonLd, mainHtml, ga);
+}
+
+export interface CityLiveSummary {
+  cityId: City;
+  displayName: string;
+  districtCount: number;
+  stopCount: number;
+  coverage: WeekdayCoverage;
+}
+
+export function renderLivePage(
+  cities: CityLiveSummary[],
+  gaId: string | undefined = process.env.VITE_GA_ID,
+): string {
+  const path = '/live/';
+  const liveCities = cities.filter(c => isLiveCity(c.cityId));
+  const estimatedCities = cities.filter(c => !isLiveCity(c.cityId));
+  const liveNames = liveCities.map(c => c.displayName).join('、');
+  const estimatedNames = estimatedCities.map(c => c.displayName).join('、');
+  const title = '垃圾車即時動態查詢｜各縣市即時 GPS 與班表預估說明';
+  const description = `查詢台灣各縣市垃圾車即時動態與位置：${liveNames}支援官方即時 GPS 追蹤（每 30 秒更新）；${estimatedNames}依時刻表提供班表預估位置與各縣市休息日整理。`;
+  const crumbs = [{ name: '垃圾車地圖', path: '/' }, { name: '即時動態', path }];
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((crumb, index) => ({
+          '@type': 'ListItem', position: index + 1, name: crumb.name, item: origin + crumb.path,
+        })),
+      },
+      {
+        '@type': 'WebPage',
+        name: title,
+        url: origin + path,
+        description,
+        inLanguage: 'zh-TW',
+        isPartOf: { '@id': `${origin}/#website` },
+      },
+    ],
+  };
+  const liveList = liveCities.map(c => {
+    const unit = c.displayName.endsWith('縣') ? '鄉鎮市' : '區';
+    const dataset = isLiveCity(c.cityId) ? LIVE_SOURCES[c.cityId].dataset : '';
+    return `<li><strong>${escapeHtml(c.displayName)}</strong>：<a href="${origin}/?q=${encodeURIComponent(c.displayName)}" data-open-map>開啟互動地圖查看即時 GPS</a> · <a href="/${c.cityId}/">${escapeHtml(c.displayName)}時間表（${c.districtCount} ${unit}）</a>${dataset ? ` · <a href="${dataset}">官方開放資料</a>` : ''}</li>`;
+  }).join('');
+  const estimatedList = estimatedCities.map(c => {
+    const unit = c.displayName.endsWith('縣') ? '鄉鎮市' : '區';
+    return `<li><strong>${escapeHtml(c.displayName)}</strong>：<a href="${origin}/?q=${encodeURIComponent(c.displayName)}" data-open-map>開啟互動地圖（班表預估）</a> · <a href="/${c.cityId}/">${escapeHtml(c.displayName)}時間表（${c.districtCount} ${unit}）</a></li>`;
+  }).join('');
+  const rows = cities.map(c => {
+    const status = isLiveCity(c.cityId) ? '官方即時 GPS（無訊號時退回班表預估）' : '班表預估（非即時 GPS）';
+    return `<tr><td>${escapeHtml(c.displayName)}</td><td>${escapeHtml(status)}</td><td>${escapeHtml(describeRestDaysShort(c.coverage))}</td><td><a href="${origin}/?q=${encodeURIComponent(c.displayName)}" data-open-map>地圖</a> · <a href="/${c.cityId}/">時間表</a></td></tr>`;
+  }).join('');
+  const quickLinks = liveCities
+    .map(c => `<a href="${origin}/?q=${encodeURIComponent(c.displayName)}" data-open-map>查看${escapeHtml(c.displayName)}即時 GPS</a>`)
+    .join(' · ');
+  const mainHtml = [
+    '<h1>垃圾車即時動態與位置查詢</h1>',
+    `<p>${escapeHtml(description)}</p>`,
+    `<p><a href="${origin}/" data-open-map>開啟互動垃圾車地圖</a>${quickLinks ? ` · ${quickLinks}` : ''}</p>`,
+    `<section><h2>支援即時 GPS 追蹤的縣市（${escapeHtml(liveNames)}）</h2><p>${escapeHtml(liveNames)}由市政府開放資料平台提供垃圾車即時 GPS 座標。在互動地圖移動至該縣市範圍時，系統每 30 秒自動更新一次，僅顯示最近 10 分鐘內回報的車輛；若某條路線當下沒有即時 GPS 訊號，地圖會自動改以「班表預估」標示。</p><ul>${liveList}</ul></section>`,
+    `<section><h2>依班表預估位置的縣市（${escapeHtml(estimatedNames)}）</h2><p>${escapeHtml(estimatedNames)}目前在本站尚未提供垃圾車即時 GPS 位置（高雄市雖有動態 API 但僅限台灣 IP 存取，尚未接入；其餘縣市目前未公開可供查詢的即時 GPS 資料）。互動地圖上這些縣市的車輛位置皆依公開時刻表推算，一律以空心虛線圖示並標註「班表預估」，不會標示為即時位置；實際抵達時間請以現場與當地清潔隊公告為準。</p><ul>${estimatedList}</ul></section>`,
+    `<section><h2>各縣市動態支援與休息日總覽（今天有垃圾車嗎）</h2><p>以下依各縣市公開班表資料整理主要清運日與停收日；開啟互動地圖後，今日停收的站點會自動灰階顯示。</p><div class="table-scroll" role="region" aria-label="各縣市垃圾車動態與休息日總覽" tabindex="0"><table><caption>各縣市垃圾車動態來源與休息日整理</caption><thead><tr><th scope="col">縣市</th><th scope="col">地圖車輛動態</th><th scope="col">清運與休息日</th><th scope="col">查詢入口</th></tr></thead><tbody>${rows}</tbody></table></div></section>`,
+    `<section><h2>如何在互動地圖查看垃圾車動態</h2><ol><li>開啟<a href="${origin}/" data-open-map>互動垃圾車地圖</a>，選擇縣市、使用定位或輸入行政區與路名搜尋。</li><li>點選附近停靠站，再按「查看路線」，即可檢視整條路線的停靠站順序與目前車輛位置。</li><li>留意標籤說明：標示「即時 GPS」代表官方即時回報位置（僅${escapeHtml(liveNames)}）；標示「班表預估」則為依時刻表推算的預估位置。</li></ol></section>`,
+    `<p>頁面建置日期：<time datetime="${buildDate}">${buildDate}</time>（非資料更新日期）。時間為台灣時間，實際清運請以當地清潔隊公告為準。</p>`,
+  ].join('');
+  return renderDocument(path, title, description, crumbs, jsonLd, mainHtml, analyticsTag(gaId));
 }
 
 // One copy of the built /welcome/ page per locale, with that locale's <html lang>,
@@ -187,6 +369,7 @@ export async function prerender(): Promise<void> {
   for (const locale of SUPPORTED_LOCALES) await writePage(localePath(locale), localizeWelcome(welcome, locale));
   // /welcome/ itself (x-default): the zh-TW page; the browser switches to the visitor's language after loading
   await Bun.write('dist/welcome/index.html', renderWelcomeBody(welcome, 'zh-TW'));
+  const citySummaries: CityLiveSummary[] = [];
   for (const adapter of cityRegistry.getAllAdapters()) {
     const cityId = adapter.cityId as City;
     const slugs = districtSlugs[cityId];
@@ -207,6 +390,7 @@ export async function prerender(): Promise<void> {
     // Aggregate all weekdays here, bypassing the browser's today-only filtering.
     const stops = aggregateStops(adapter.preprocessData(await source.json()).map(point => adapter.mapToUnified(point)));
     if (!stops.length) throw new Error(`No stops for ${cityId}`);
+    const cityCoverage = summarizeWeekdayCoverage(stops);
     const districts = new Map<string, UnifiedTrashCollectionPoint[]>();
     for (const stop of stops) {
       if (!Object.hasOwn(slugs, stop.district)) throw new Error(`Missing ${cityId} slug for ${stop.district}`);
@@ -215,18 +399,28 @@ export async function prerender(): Promise<void> {
     }
     const entries = [...districts.entries()].sort(([a], [b]) => collator.compare(a, b));
     for (const [district, points] of entries) {
+      const districtCoverage = summarizeWeekdayCoverage(points);
       await writePage(`/${cityId}/${slugs[district]}/`, renderSchedulePage(cityId, district,
-        `<p>共 ${points.length} 筆停靠時段；同站不同路線或時間分列，重複星期與清運類型合併顯示。</p>${table(points, `${adapter.displayName}${district}停靠點時間表`)}`));
+        `${districtStatusNote(cityId, adapter.displayName, `${adapter.displayName}${district}`, districtCoverage)}<p>共 ${points.length} 筆停靠時段；同站不同路線或時間分列，重複星期與清運類型合併顯示。</p>${table(points, `${adapter.displayName}${district}停靠點時間表`)}`));
     }
     const links = entries.map(([district, points]) => `<li><a href="/${cityId}/${slugs[district]}/">${escapeHtml(district)}垃圾車時間表</a>（${points.length} 筆）</li>`).join('');
     // City indexes preview one actual stop per district; the complete tables live
     // on district pages, avoiding a second city-wide copy of every stop.
     const preview = entries.map(([district, points]) => ({ ...points[0], location: `${district}：${points[0].location}` }));
+    const unit = adapter.displayName.endsWith('縣') ? '鄉鎮市' : '行政區';
     await writePage(`/${cityId}/`, renderSchedulePage(cityId, undefined,
-      `<p>收錄 ${entries.length} 個行政區、${stops.length} 筆停靠時段。以下僅列出來源有資料的行政區。</p><nav aria-label="行政區時間表"><ul>${links}</ul></nav>${table(preview, '各行政區停靠點預覽（每區一筆，完整時間表請點選行政區）')}`,
-      cityMeta(adapter.displayName, entries.map(([district, points]) => [district, points.length]))));
+      `${cityStatusSection(cityId, adapter.displayName, cityCoverage)}<p>收錄 ${entries.length} 個${unit}、${stops.length} 筆停靠時段。以下僅列出來源有資料的${unit}。</p><nav aria-label="${unit}時間表"><ul>${links}</ul></nav>${table(preview, `各${unit}停靠點預覽（每${unit === '鄉鎮市' ? '鄉鎮市' : '區'}一筆，完整時間表請點選${unit}）`)}`,
+      cityMeta(cityId, adapter.displayName, entries.map(([district, points]) => [district, points.length]), cityCoverage)));
+    citySummaries.push({
+      cityId,
+      displayName: adapter.displayName,
+      districtCount: entries.length,
+      stopCount: stops.length,
+      coverage: cityCoverage,
+    });
     console.log(`${cityId}: ${entries.length} districts, ${stops.length} aggregated visits`);
   }
+  await writePage('/live/', renderLivePage(citySummaries));
   await Bun.write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(path => `<url><loc>${origin}${path}</loc><lastmod>${buildDate}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   console.log(`Prerendered ${prerenderedPages} pages (${(totalBytes / 1024 / 1024).toFixed(2)} MiB HTML); sitemap contains ${urls.length} URLs.`);
 }

@@ -1,5 +1,15 @@
 import { expect, test } from 'bun:test';
-import { aggregateStops, analyticsTag, cityMeta, escapeHtml, formatSchedule, renderSchedulePage } from './prerender';
+import {
+  aggregateStops,
+  analyticsTag,
+  cityMeta,
+  describeWeekdayCoverage,
+  escapeHtml,
+  formatSchedule,
+  renderLivePage,
+  renderSchedulePage,
+} from './prerender';
+import { MON_TUE_THU_FRI_SAT, summarizeWeekdayCoverage } from '../src/cities/schedule';
 import type { UnifiedTrashCollectionPoint } from '../src/types';
 
 const stop: UnifiedTrashCollectionPoint = {
@@ -35,18 +45,85 @@ test('types sharing the same days are listed together', () => {
     .toBe('垃圾、資源回收：週一、週二、週四、週五、週六；廚餘：週三');
 });
 
-test('city index meta names the district count and the busiest districts once', () => {
-  const { title, description } = cityMeta('新北市', [['板橋區', 50], ['烏來區', 2], ['三重區', 40], ['中和區', 45], ['新莊區', 30], ['土城區', 20], ['蘆洲區', 25]]);
-  expect(title).toBe('新北市垃圾車時間表｜7 區停靠點、路線與時間查詢');
+test('live city index meta mentions live GPS, district count, and busiest districts once', () => {
+  const { title, description, heading } = cityMeta('new-taipei', '新北市', [
+    ['板橋區', 50], ['烏來區', 2], ['三重區', 40], ['中和區', 45], ['新莊區', 30], ['土城區', 20], ['蘆洲區', 25],
+  ]);
+  expect(title).toBe('新北市垃圾車即時動態與時間表｜7 區即時位置、路線查詢');
+  expect(heading).toBe('新北市垃圾車即時動態與時間表');
   expect(title.split('新北市')).toHaveLength(2);
+  expect(title.length).toBeLessThanOrEqual(60);
+  expect(description.length).toBeLessThanOrEqual(160);
   expect(description).toContain('板橋區、中和區、三重區、新莊區、蘆洲區、土城區等 7 區');
+  expect(description).toContain('即時 GPS');
   expect(description).not.toContain('烏來區');
 });
 
-test('county index meta counts townships, not districts', () => {
-  const { title, description } = cityMeta('彰化縣', [['彰化市', 10], ['鹿港鎮', 5]]);
+test('Taipei city index meta states timetable estimate honestly and surfaces off days', () => {
+  const coverage = summarizeWeekdayCoverage([{ schedule: { garbage: MON_TUE_THU_FRI_SAT } }]);
+  const { title, description, heading } = cityMeta('taipei', '台北市', [['大安區', 40], ['信義區', 30]], coverage);
+  expect(title).toBe('台北市垃圾車時間表｜2 區停靠點、路線與班表預估動態');
+  expect(heading).toBe('台北市垃圾車時間表');
+  expect(title).not.toContain('即時');
+  expect(title.length).toBeLessThanOrEqual(60);
+  expect(description).toContain('週三、週日停收');
+  expect(description).toContain('台北市未公開即時 GPS，互動地圖以班表預估車輛動態');
+  expect(description.length).toBeLessThanOrEqual(160);
+});
+
+test('non-live county index meta preserves PR #36 title and counts townships', () => {
+  const { title, description } = cityMeta('changhua', '彰化縣', [['彰化市', 10], ['鹿港鎮', 5]]);
   expect(title).toBe('彰化縣垃圾車時間表｜2 鄉鎮市停靠點、路線與時間查詢');
   expect(description).toStartWith('依鄉鎮市查詢彰化縣');
+  expect(title).not.toContain('即時');
+  expect(description).not.toContain('即時');
+});
+
+test('describeWeekdayCoverage formats uniform and mixed schedules from data', () => {
+  const uniform = summarizeWeekdayCoverage([{ schedule: { garbage: MON_TUE_THU_FRI_SAT } }]);
+  expect(describeWeekdayCoverage('台北市', uniform)).toContain('週一、週二、週四、週五、週六收運，週三、週日停收');
+
+  const mixed = summarizeWeekdayCoverage([
+    ...Array.from({ length: 19 }, () => ({ schedule: { garbage: [1, 2, 4, 5, 6] } })),
+    { schedule: { garbage: [1, 2, 3, 4, 5, 6] } },
+  ]);
+  expect(describeWeekdayCoverage('台中市', mixed)).toContain('週日停收，週三（僅 1 筆）多數路線停收');
+
+  expect(describeWeekdayCoverage('測試市', summarizeWeekdayCoverage([{}]))).toBe('');
+});
+
+test('live city index JSON-LD includes the live GPS dataset, while Taipei stays timetable-only', () => {
+  const ntpcHtml = renderSchedulePage('new-taipei', undefined, '', cityMeta('new-taipei', '新北市', [['板橋區', 50]]), '');
+  expect(ntpcHtml).toContain('https://data.gov.tw/dataset/122972');
+  expect(ntpcHtml).toContain('即時 GPS 位置');
+  expect(ntpcHtml).toContain('<h1>新北市垃圾車即時動態與時間表</h1>');
+
+  const taipeiHtml = renderSchedulePage('taipei', undefined, '', cityMeta('taipei', '台北市', [['大安區', 50]]), '');
+  expect(taipeiHtml).not.toContain('即時 GPS 位置');
+  expect(taipeiHtml).not.toContain('data.gov.tw/dataset/');
+  expect(taipeiHtml).toContain('<h1>台北市垃圾車時間表</h1>');
+});
+
+test('renderLivePage separates live GPS cities from timetable-estimate cities', () => {
+  const wedSunOff = summarizeWeekdayCoverage([{ schedule: { garbage: MON_TUE_THU_FRI_SAT } }]);
+  const html = renderLivePage([
+    { cityId: 'taipei', displayName: '台北市', districtCount: 12, stopCount: 4000, coverage: wedSunOff },
+    { cityId: 'new-taipei', displayName: '新北市', districtCount: 29, stopCount: 26000, coverage: wedSunOff },
+    { cityId: 'taichung', displayName: '台中市', districtCount: 29, stopCount: 36000, coverage: wedSunOff },
+    { cityId: 'kaohsiung', displayName: '高雄市', districtCount: 35, stopCount: 11000, coverage: wedSunOff },
+  ], 'G-TEST1234');
+  const titleMatch = html.match(/<title>([^<]+)<\/title>/);
+  const descMatch = html.match(/<meta name="description" content="([^"]+)">/);
+  expect(titleMatch?.[1].length).toBeLessThanOrEqual(60);
+  expect(descMatch?.[1].length).toBeLessThanOrEqual(160);
+  expect(html).toContain('<link rel="canonical" href="https://garbage.yukai.dev/live/">');
+  expect(html).toContain('支援即時 GPS 追蹤的縣市（新北市、台中市）');
+  expect(html).toContain('依班表預估位置的縣市（台北市、高雄市）');
+  expect(html).toContain('https://data.gov.tw/dataset/122972');
+  expect(html).toContain('https://data.gov.tw/dataset/83558');
+  expect(html).toContain('週三、週日停收');
+  expect(html).toContain('<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST1234"></script>');
+  expect(html).toContain(`gtag('event','open_map',{"from":"live_page","transport_type":"beacon"})`);
 });
 
 test('static schedule pages omit GA tag when VITE_GA_ID is empty', () => {
