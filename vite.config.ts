@@ -118,6 +118,7 @@ export default defineConfig({
         navigateFallbackDenylist: [
           /^\/welcome(?:\/|$)/,
           /^\/live(?:\/|$)/,
+          /^\/bins(?:\/|$)/,
           /^\/(?:taipei|new-taipei|taoyuan|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
         ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],

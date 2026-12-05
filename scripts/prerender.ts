@@ -8,6 +8,7 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { COPY, LOCALE_OG, localePath, SUPPORTED_LOCALES } from '../src/welcome/i18n';
 import WelcomeApp from '../src/welcome/WelcomeApp';
+import { parseStreetBins, type StreetBin } from '../src/utils/streetBins';
 
 const origin = 'https://garbage.yukai.dev';
 const buildDate = new Date().toISOString().slice(0, 10);
@@ -139,14 +140,16 @@ const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003
 
 // Same GA4 property as the map app so Google -> static page -> map stays one session.
 // Skipped when VITE_GA_ID is empty; no UTM params on internal links (they reset attribution).
-export function analyticsTag(gaId: string | undefined, city?: City, district?: string): string {
+export function analyticsTag(gaId: string | undefined, city?: City, district?: string, from?: 'bins_page'): string {
   const id = gaId?.trim();
   if (!id) return '';
-  const eventParams = city
-    ? (district
-      ? { city, district, from: 'schedule_page', transport_type: 'beacon' }
-      : { city, from: 'schedule_page', transport_type: 'beacon' })
-    : { from: 'live_page', transport_type: 'beacon' };
+  const page = from ?? (city ? 'schedule_page' : 'live_page');
+  const eventParams = {
+    ...(city ? { city } : {}),
+    ...(district ? { district } : {}),
+    from: page,
+    transport_type: 'beacon',
+  };
   return `<script async src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${safeJson(id)});document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[data-open-map]');if(a)gtag('event','open_map',${safeJson(eventParams)});});</script>`;
 }
 
@@ -160,7 +163,7 @@ function renderDocument(
   ga = '',
 ): string {
   const head = `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${origin}${path}"><link rel="alternate" type="text/plain" href="/llms.txt" title="AI 網站指南"><style>body{font:1rem/1.7 system-ui,sans-serif;color:#17212b;background:#fff;max-width:76rem;margin:auto;padding:1.25rem}a{color:#0756a0}h1{line-height:1.3}nav ul{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding-left:1.25rem}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}caption{text-align:left;font-weight:bold;padding:.75rem 0}th,td{border:1px solid #cbd5e1;padding:.4rem .6rem;text-align:left;vertical-align:top}th{background:#edf2f7}td:nth-child(4){white-space:nowrap}footer{margin-top:2rem}</style><script type="application/ld+json">${safeJson(jsonLd)}</script>${ga}</head>`;
-  return `<!doctype html><html lang="zh-TW">${head}<body><header><nav aria-label="麵包屑">${crumbs.map(crumb => `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`).join(' › ')}</nav></header><main>${mainHtml}</main><footer><a href="/">互動垃圾車地圖</a> · <a href="/live/">各縣市即時動態</a> · <a href="/llms.txt">AI 網站指南（llms.txt）</a> · <a href="https://mcp.garbage.yukai.dev/mcp">唯讀 MCP 伺服器</a></footer></body></html>`;
+  return `<!doctype html><html lang="zh-TW">${head}<body><header><nav aria-label="麵包屑">${crumbs.map(crumb => `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`).join(' › ')}</nav></header><main>${mainHtml}</main><footer><a href="/">互動垃圾車地圖</a> · <a href="/live/">各縣市即時動態</a> · <a href="/bins/">公共垃圾桶位置</a> · <a href="/llms.txt">AI 網站指南（llms.txt）</a> · <a href="https://mcp.garbage.yukai.dev/mcp">唯讀 MCP 伺服器</a></footer></body></html>`;
 }
 
 function cityStatusSection(cityId: City, city: string, coverage: WeekdayCoverage): string {
@@ -296,6 +299,213 @@ export function renderLivePage(
   return renderDocument(path, title, description, crumbs, jsonLd, mainHtml, analyticsTag(gaId));
 }
 
+// ---------------------------------------------------------------------------
+// Street trash bins (/bins/): "台北 垃圾桶" is a common search with no good answer, and the
+// city's open data lists every pedestrian bin. One hub, one page per city with data, one per
+// district. Bins are linked into the map with ?bins=1 (the layer is off by default).
+// ---------------------------------------------------------------------------
+
+const BINS_DATASET = 'https://data.gov.tw/dataset/121355';
+const BINS_FILE = '/taipei-street-bins.json';
+
+/** The interactive map centred on a bin (or an area), with the bin layer switched on. */
+export function binMapUrl(lat: number, lng: number, zoom = 18): string {
+  return `${origin}/?lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}&zoom=${zoom}&bins=1`;
+}
+
+function centroid(bins: StreetBin[]): { lat: number; lng: number } {
+  const lat = bins.reduce((sum, bin) => sum + bin.lat, 0) / bins.length;
+  const lng = bins.reduce((sum, bin) => sum + bin.lng, 0) / bins.length;
+  return { lat, lng };
+}
+
+const binsCrumbs = (cityId?: City, district?: string) => {
+  const crumbs = [{ name: '垃圾車地圖', path: '/' }, { name: '公共垃圾桶', path: '/bins/' }];
+  if (cityId) crumbs.push({ name: cityRegistry.getAdapter(cityId).displayName, path: `/bins/${cityId}/` });
+  if (cityId && district) crumbs.push({ name: district, path: `/bins/${cityId}/${districtSlugs[cityId][district]}/` });
+  return crumbs;
+};
+
+const breadcrumbLd = (crumbs: { name: string; path: string }[]) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, name: crumb.name, item: origin + crumb.path })),
+});
+
+function binsDatasetLd(name: string, description: string, path: string, place: string) {
+  return {
+    '@type': 'Dataset', name, description, url: origin + path, inLanguage: 'zh-TW', spatialCoverage: place,
+    isBasedOn: [BINS_DATASET, origin + BINS_FILE],
+    license: 'https://data.gov.tw/license',
+    variableMeasured: ['行政區', '地址', '經緯度', '場域清潔箱數量'],
+  };
+}
+
+/** "45 個行人專用清潔箱與 18 處場域", or just the venues where a district has no street bins (北投區) */
+export function binCountLabel(bins: StreetBin[]): string {
+  const street = bins.filter(bin => bin.kind === 'street').length;
+  const venues = bins.length - street;
+  if (!street) return `${venues} 處捷運站、公園等場域清潔箱`;
+  return venues ? `${street} 個行人專用清潔箱與 ${venues} 處場域` : `${street} 個行人專用清潔箱`;
+}
+
+const BIN_RULES = '路邊的行人專用清潔箱只收行人隨手產生的小型垃圾；嚴禁投入家用垃圾，違者依清潔箱標示最高可處新臺幣 6,000 元罰鍰。家用垃圾請使用專用垃圾袋，交給垃圾車。';
+
+function binTable(bins: StreetBin[], caption: string): string {
+  const rows = [...bins].sort((a, b) => collator.compare(a.address, b.address))
+    .map(bin => `<tr><td>${escapeHtml(bin.address)}</td><td><a href="${escapeHtml(binMapUrl(bin.lat, bin.lng))}" data-open-map>在地圖上查看</a></td></tr>`)
+    .join('');
+  return `<div class="table-scroll" role="region" aria-label="${escapeHtml(caption)}" tabindex="0"><table><caption>${escapeHtml(caption)}</caption><thead><tr><th scope="col">清潔箱位置</th><th scope="col">地圖</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function venueTable(venues: StreetBin[], caption: string, withDistrict: boolean): string {
+  const rows = [...venues].sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || collator.compare(a.address, b.address))
+    .map(venue => `<tr><td>${escapeHtml(venue.address)}</td>${withDistrict ? `<td>${escapeHtml(venue.district)}</td>` : ''}<td>${venue.count ?? '未提供'}</td><td><a href="${escapeHtml(binMapUrl(venue.lat, venue.lng, 17))}" data-open-map>在地圖上查看</a></td></tr>`)
+    .join('');
+  return `<div class="table-scroll" role="region" aria-label="${escapeHtml(caption)}" tabindex="0"><table><caption>${escapeHtml(caption)}</caption><thead><tr><th scope="col">場域</th>${withDistrict ? '<th scope="col">行政區</th>' : ''}<th scope="col">清潔箱數</th><th scope="col">地圖</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+const buildNote = () => `<p>頁面建置日期：<time datetime="${buildDate}">${buildDate}</time>（非資料更新日期）。資料來源：<a href="${BINS_DATASET}">臺北市行人專用清潔箱（政府資料開放平臺）</a>；清潔箱可能因施工或調整而移除，請以現場為準。</p>`;
+
+export function renderBinsDistrictPage(
+  cityId: City,
+  district: string,
+  bins: StreetBin[],
+  gaId: string | undefined = process.env.VITE_GA_ID,
+): string {
+  const city = cityRegistry.getAdapter(cityId).displayName;
+  const place = `${city}${district}`;
+  const slug = districtSlugs[cityId][district];
+  const path = `/bins/${cityId}/${slug}/`;
+  const street = bins.filter(bin => bin.kind === 'street');
+  const venues = bins.filter(bin => bin.kind === 'venue');
+  const venueBins = venues.reduce((sum, venue) => sum + (venue.count ?? 0), 0);
+  const title = `${district}垃圾桶位置｜${place} ${binCountLabel(bins)}地圖`;
+  const listed = [
+    street.length ? ` ${street.length} 個環保局設置的行人專用清潔箱地址` : '',
+    venues.length ? `捷運站、公園等 ${venues.length} 處場域的 ${venueBins} 個清潔箱` : '',
+  ].filter(Boolean).join('，以及');
+  const description = `${place}哪裡有垃圾桶？列出${listed}，可直接在地圖上查看位置與導航。清潔箱嚴禁投入家用垃圾。`;
+  const crumbs = binsCrumbs(cityId, district);
+  const center = centroid(bins);
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      breadcrumbLd(crumbs),
+      binsDatasetLd(`${place}行人專用清潔箱位置`, description, path, place),
+      {
+        '@type': 'ItemList', name: `${place}行人專用清潔箱`, numberOfItems: street.length,
+        itemListElement: street.map((bin, index) => ({
+          '@type': 'ListItem', position: index + 1,
+          item: { '@type': 'Place', name: `行人專用清潔箱（${bin.address}）`, address: `${place}${bin.address}`,
+            geo: { '@type': 'GeoCoordinates', latitude: bin.lat, longitude: bin.lng } },
+        })),
+      },
+    ],
+  };
+  const scheduleLink = districtSlugs[cityId]?.[district]
+    ? `<p>要丟家用垃圾？請看<a href="/${cityId}/${slug}/">${escapeHtml(place)}垃圾車時間表</a>。</p>`
+    : '';
+  const mainHtml = [
+    `<h1>${escapeHtml(place)}垃圾桶位置（行人專用清潔箱）</h1>`,
+    `<p>${escapeHtml(description)}</p>`,
+    `<p><a href="${escapeHtml(binMapUrl(center.lat, center.lng, 15))}" data-open-map>開啟互動地圖查看${escapeHtml(district)}所有清潔箱</a></p>`,
+    `<p>${escapeHtml(BIN_RULES)}</p>`,
+    scheduleLink,
+    street.length ? binTable(street, `${place}行人專用清潔箱（${street.length} 個）`) : '',
+    venues.length
+      ? `<h2>${escapeHtml(district)}捷運站、公園等場域清潔箱</h2><p>以下場域由場域管理單位自行設置清潔箱，數量為該場域內的清潔箱總數，地圖位置為場域的概略位置。</p>${venueTable(venues, `${place}場域清潔箱`, false)}`
+      : '',
+    `<p><a href="/bins/${cityId}/">查看${escapeHtml(city)}其他行政區的垃圾桶位置</a></p>`,
+    buildNote(),
+  ].join('');
+  return renderDocument(path, title, description, crumbs, jsonLd, mainHtml, analyticsTag(gaId, cityId, district, 'bins_page'));
+}
+
+export function renderBinsCityPage(
+  cityId: City,
+  bins: StreetBin[],
+  gaId: string | undefined = process.env.VITE_GA_ID,
+): string {
+  const city = cityRegistry.getAdapter(cityId).displayName;
+  const path = `/bins/${cityId}/`;
+  const street = bins.filter(bin => bin.kind === 'street');
+  const venues = bins.filter(bin => bin.kind === 'venue');
+  const byDistrict = new Map<string, StreetBin[]>();
+  for (const bin of bins) byDistrict.set(bin.district, [...(byDistrict.get(bin.district) ?? []), bin]);
+  const districts = [...byDistrict.entries()].sort(([a], [b]) => collator.compare(a, b));
+  const top = [...districts].sort((a, b) => b[1].length - a[1].length).slice(0, 4).map(([name]) => name);
+  const title = `${city}垃圾桶位置地圖｜${street.length} 個行人專用清潔箱與 ${venues.length} 處捷運站、公園清潔箱`;
+  const description = `${city}垃圾桶在哪裡？依行政區查詢 ${street.length} 個環保局行人專用清潔箱（${top.join('、')}最多），以及捷運站、公園、商圈等 ${venues.length} 處場域清潔箱，可在地圖上查看位置與導航。`;
+  const crumbs = binsCrumbs(cityId);
+  const center = centroid(street.length ? street : bins);
+  const faq = [
+    [`${city}哪裡有垃圾桶？`, `${city}環保局在人行道、公車站與捷運站出入口設有 ${street.length} 個行人專用清潔箱，另有 ${venues.length} 處捷運站、公園與商圈由場域自行設置清潔箱。可依下方行政區查詢地址，或在互動地圖上找最近的清潔箱。`],
+    ['清潔箱可以丟家用垃圾嗎？', BIN_RULES],
+    ['捷運站有垃圾桶嗎？', `部分捷運站與公園由場域自行設置清潔箱，下方「場域清潔箱」列出 ${venues.length} 處場域與各自的清潔箱數量。`],
+  ];
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      breadcrumbLd(crumbs),
+      binsDatasetLd(`${city}行人專用清潔箱位置`, description, path, city),
+      { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    ],
+  };
+  const links = districts.map(([district, list]) => {
+    return `<li><a href="/bins/${cityId}/${districtSlugs[cityId][district]}/">${escapeHtml(district)}垃圾桶位置</a>（${binCountLabel(list)}）</li>`;
+  }).join('');
+  const mainHtml = [
+    `<h1>${escapeHtml(city)}垃圾桶位置（行人專用清潔箱）</h1>`,
+    `<p>${escapeHtml(description)}</p>`,
+    `<p><a href="${escapeHtml(binMapUrl(center.lat, center.lng, 13))}" data-open-map>開啟互動地圖查看${escapeHtml(city)}所有清潔箱</a>（在地圖上可用定位找最近的清潔箱）</p>`,
+    `<nav aria-label="各行政區垃圾桶位置"><h2>依行政區查詢</h2><ul>${links}</ul></nav>`,
+    `<section><h2>常見問題</h2>${faq.map(([q, a]) => `<h3>${escapeHtml(q)}</h3><p>${escapeHtml(a)}</p>`).join('')}<p>家用垃圾請看<a href="/${cityId}/">${escapeHtml(city)}垃圾車時間表</a>。</p></section>`,
+    `<section><h2>捷運站、公園與商圈的場域清潔箱（${venues.length} 處）</h2><p>以下場域的清潔箱由場域管理單位自行設置，數量為場域內清潔箱總數，地圖位置為場域的概略位置。</p>${venueTable(venues, `${city}場域清潔箱`, true)}</section>`,
+    buildNote(),
+  ].join('');
+  return renderDocument(path, title, description, crumbs, jsonLd, mainHtml, analyticsTag(gaId, cityId, undefined, 'bins_page'));
+}
+
+export function renderBinsHubPage(
+  cities: { cityId: City; streetCount: number; venueCount: number }[],
+  gaId: string | undefined = process.env.VITE_GA_ID,
+): string {
+  const path = '/bins/';
+  const names = cities.map(c => cityRegistry.getAdapter(c.cityId).displayName);
+  const title = '公共垃圾桶在哪裡？路邊垃圾桶與行人清潔箱位置地圖';
+  const description = cities.length
+    ? `查詢台灣路邊公共垃圾桶（行人專用清潔箱）位置：目前收錄${names.join('、')}的政府開放資料，可依行政區查詢地址，或在地圖上找最近的垃圾桶。`
+    : '查詢台灣路邊公共垃圾桶（行人專用清潔箱）位置。資料整理中，請稍後再來。';
+  const crumbs = binsCrumbs();
+  const missing = cityRegistry.getAllAdapters().filter(a => !cities.some(c => c.cityId === a.cityId)).map(a => a.displayName);
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [breadcrumbLd(crumbs), { '@type': 'WebPage', name: title, url: origin + path, description, inLanguage: 'zh-TW', isPartOf: { '@id': `${origin}/#website` } }],
+  };
+  const list = cities.map(c => {
+    const name = cityRegistry.getAdapter(c.cityId).displayName;
+    return `<li><a href="/bins/${c.cityId}/">${escapeHtml(name)}垃圾桶位置</a>（${c.streetCount} 個行人專用清潔箱、${c.venueCount} 處場域）</li>`;
+  }).join('');
+  const mainHtml = [
+    '<h1>公共垃圾桶位置查詢</h1>',
+    `<p>${escapeHtml(description)}</p>`,
+    cities.length ? `<ul>${list}</ul>` : '',
+    `<p>${escapeHtml(BIN_RULES)}</p>`,
+    missing.length ? `<p>${escapeHtml(missing.join('、'))}目前沒有公開路邊垃圾桶位置資料；知道資料來源？歡迎到 <a href="https://github.com/Yukaii/garbage/issues/52">GitHub</a> 告訴我們。各縣市的家用垃圾請看垃圾車時間表：${cityRegistry.getAllAdapters().map(a => `<a href="/${a.cityId}/">${escapeHtml(a.displayName)}</a>`).join('、')}。</p>` : '',
+    `<p><a href="${origin}/?bins=1" data-open-map>開啟互動地圖</a></p>`,
+  ].join('');
+  return renderDocument(path, title, description, crumbs, jsonLd, mainHtml, analyticsTag(gaId, undefined, undefined, 'bins_page'));
+}
+
+/** Bins for each city that publishes them (missing files are skipped, e.g. before the first refresh). */
+async function loadBins(): Promise<Map<City, StreetBin[]>> {
+  const byCity = new Map<City, StreetBin[]>();
+  const file = Bun.file(`public${BINS_FILE}`);
+  if (await file.exists()) byCity.set('taipei', parseStreetBins(await file.json()));
+  else console.warn(`Skipping /bins/taipei/: public${BINS_FILE} not published yet`);
+  return byCity;
+}
+
 // One copy of the built /welcome/ page per locale, with that locale's <html lang>,
 // title, description, canonical and social-card meta, so hreflang alternates are
 // real self-canonical pages and link previews (LINE, KakaoTalk, X) are localized.
@@ -369,6 +579,16 @@ export async function prerender(): Promise<void> {
   for (const locale of SUPPORTED_LOCALES) await writePage(localePath(locale), localizeWelcome(welcome, locale));
   // /welcome/ itself (x-default): the zh-TW page; the browser switches to the visitor's language after loading
   await Bun.write('dist/welcome/index.html', renderWelcomeBody(welcome, 'zh-TW'));
+  const binsByCity = await loadBins();
+  // Schedule pages link to the same district's bin page ("trash can" and "garbage truck" searches overlap)
+  const binsNote = (cityId: City, district?: string) => {
+    const bins = binsByCity.get(cityId);
+    if (!bins) return '';
+    const city = cityRegistry.getAdapter(cityId).displayName;
+    if (!district) return `<p>出門在外找垃圾桶？查看<a href="/bins/${cityId}/">${escapeHtml(city)}垃圾桶位置（${bins.filter(b => b.kind === 'street').length} 個行人專用清潔箱）</a>。</p>`;
+    const inDistrict = bins.filter(b => b.district === district);
+    return inDistrict.length ? `<p>出門在外找垃圾桶？查看<a href="/bins/${cityId}/${districtSlugs[cityId][district]}/">${escapeHtml(district)}垃圾桶位置（${binCountLabel(inDistrict)}）</a>。</p>` : '';
+  };
   const citySummaries: CityLiveSummary[] = [];
   for (const adapter of cityRegistry.getAllAdapters()) {
     const cityId = adapter.cityId as City;
@@ -401,7 +621,7 @@ export async function prerender(): Promise<void> {
     for (const [district, points] of entries) {
       const districtCoverage = summarizeWeekdayCoverage(points);
       await writePage(`/${cityId}/${slugs[district]}/`, renderSchedulePage(cityId, district,
-        `${districtStatusNote(cityId, adapter.displayName, `${adapter.displayName}${district}`, districtCoverage)}<p>共 ${points.length} 筆停靠時段；同站不同路線或時間分列，重複星期與清運類型合併顯示。</p>${table(points, `${adapter.displayName}${district}停靠點時間表`)}`));
+        `${districtStatusNote(cityId, adapter.displayName, `${adapter.displayName}${district}`, districtCoverage)}${binsNote(cityId, district)}<p>共 ${points.length} 筆停靠時段；同站不同路線或時間分列，重複星期與清運類型合併顯示。</p>${table(points, `${adapter.displayName}${district}停靠點時間表`)}`));
     }
     const links = entries.map(([district, points]) => `<li><a href="/${cityId}/${slugs[district]}/">${escapeHtml(district)}垃圾車時間表</a>（${points.length} 筆）</li>`).join('');
     // City indexes preview one actual stop per district; the complete tables live
@@ -409,7 +629,7 @@ export async function prerender(): Promise<void> {
     const preview = entries.map(([district, points]) => ({ ...points[0], location: `${district}：${points[0].location}` }));
     const unit = adapter.displayName.endsWith('縣') ? '鄉鎮市' : '行政區';
     await writePage(`/${cityId}/`, renderSchedulePage(cityId, undefined,
-      `${cityStatusSection(cityId, adapter.displayName, cityCoverage)}<p>收錄 ${entries.length} 個${unit}、${stops.length} 筆停靠時段。以下僅列出來源有資料的${unit}。</p><nav aria-label="${unit}時間表"><ul>${links}</ul></nav>${table(preview, `各${unit}停靠點預覽（每${unit === '鄉鎮市' ? '鄉鎮市' : '區'}一筆，完整時間表請點選${unit}）`)}`,
+      `${cityStatusSection(cityId, adapter.displayName, cityCoverage)}${binsNote(cityId)}<p>收錄 ${entries.length} 個${unit}、${stops.length} 筆停靠時段。以下僅列出來源有資料的${unit}。</p><nav aria-label="${unit}時間表"><ul>${links}</ul></nav>${table(preview, `各${unit}停靠點預覽（每${unit === '鄉鎮市' ? '鄉鎮市' : '區'}一筆，完整時間表請點選${unit}）`)}`,
       cityMeta(cityId, adapter.displayName, entries.map(([district, points]) => [district, points.length]), cityCoverage)));
     citySummaries.push({
       cityId,
@@ -421,6 +641,21 @@ export async function prerender(): Promise<void> {
     console.log(`${cityId}: ${entries.length} districts, ${stops.length} aggregated visits`);
   }
   await writePage('/live/', renderLivePage(citySummaries));
+  const binSummaries: { cityId: City; streetCount: number; venueCount: number }[] = [];
+  for (const [cityId, bins] of binsByCity) {
+    const slugs = districtSlugs[cityId];
+    const districts = new Map<string, StreetBin[]>();
+    for (const bin of bins) {
+      if (!Object.hasOwn(slugs, bin.district)) throw new Error(`Missing ${cityId} slug for bin district ${bin.district}`);
+      districts.set(bin.district, [...(districts.get(bin.district) ?? []), bin]);
+    }
+    for (const [district, list] of districts) await writePage(`/bins/${cityId}/${slugs[district]}/`, renderBinsDistrictPage(cityId, district, list));
+    await writePage(`/bins/${cityId}/`, renderBinsCityPage(cityId, bins));
+    const streetCount = bins.filter(bin => bin.kind === 'street').length;
+    binSummaries.push({ cityId, streetCount, venueCount: bins.length - streetCount });
+    console.log(`bins ${cityId}: ${districts.size} districts, ${bins.length} bins and venues`);
+  }
+  await writePage('/bins/', renderBinsHubPage(binSummaries));
   await Bun.write('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(path => `<url><loc>${origin}${path}</loc><lastmod>${buildDate}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   console.log(`Prerendered ${prerenderedPages} pages (${(totalBytes / 1024 / 1024).toFixed(2)} MiB HTML); sitemap contains ${urls.length} URLs.`);
 }

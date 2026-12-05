@@ -22,6 +22,7 @@ If you are an AI agent answering questions like "when does the garbage truck arr
 - `https://garbage.yukai.dev/welcome/` — illustrated multilingual introduction and first-timer's guide to Taiwan's musical garbage trucks Per-language pages: `/welcome/zh-tw/`, `/welcome/en/`, `/welcome/ja/`, `/welcome/ko/`; `/welcome/` itself picks one from the browser language.
 - `https://garbage.yukai.dev/?q=<text>` — pre-filled search across district, village, road, and route (e.g. `?q=大安區`).
 - `https://garbage.yukai.dev/?lat=<lat>&lng=<lng>&zoom=<z>` — centers the map on a specific coordinate.
+- `https://garbage.yukai.dev/?lat=<lat>&lng=<lng>&zoom=<z>&bins=1` — the same, with the street trash bin layer (Taipei) switched on for that visit.
 - `https://garbage.yukai.dev/?point=<point-id>` — flies to and opens a specific stop. IDs are prefixed with the city ID (`taipei-`, `new-taipei-`, `taoyuan-`, `taichung-`, `kaohsiung-`, `changhua-`, `yunlin-`) and stay stable across data refreshes.
 - Because the map is rendered client-side with WebGL, agents without a browser should prefer the MCP server or the JSON datasets below.
 
@@ -32,6 +33,7 @@ If you are an AI agent answering questions like "when does the garbage truck arr
 - District pages use stable ASCII slugs, e.g. [台北市大安區垃圾車時間表](https://garbage.yukai.dev/taipei/da-an/). Follow city-index links to find district URLs; the slug map is maintained in `scripts/district-slugs.ts`.
 - District HTML tables contain routes, villages, locations, arrival times, and available collection weekdays. Repeated weekday/type records are combined into one visit; different visit times remain separate. City tables show one preview stop per district.
 - Pages and the [sitemap](https://garbage.yukai.dev/sitemap.xml) are generated at build time from the same local data as the map. The displayed build date is not the source-data update date. Taipei and Kaohsiung do not provide weekly schedules; do not assume daily collection.
+- Street trash bins: [/bins/](https://garbage.yukai.dev/bins/) (hub), [/bins/taipei/](https://garbage.yukai.dev/bins/taipei/) (city: districts, MRT/park venues, FAQ) and `/bins/taipei/<district-slug>/` (every bin's address with a map link). Map links use `?bins=1`, which shows the bin layer (off by default) for that visit.
 
 ## Raw data files (trimmed open-data JSON)
 

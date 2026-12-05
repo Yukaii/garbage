@@ -415,6 +415,13 @@ function App() {
           >
             各縣市即時動態
           </a>
+          {/* Static street-bin pages (/bins/, scripts/prerender.ts) */}
+          <a
+            href="/bins/taipei/"
+            className="underline-offset-4 hover:text-sky-600 hover:underline dark:hover:text-sky-400"
+          >
+            台北市垃圾桶位置
+          </a>
           {cityRegistry.getAllAdapters().map(adapter => (
             <a
               key={adapter.cityId}
