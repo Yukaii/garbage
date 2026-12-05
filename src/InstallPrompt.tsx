@@ -31,6 +31,24 @@ export function InstallPrompt() {
       return;
     }
 
+    let hasInteracted = false;
+    let promptReady = false;
+    let showTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const schedulePrompt = () => {
+      if (!hasInteracted || !promptReady || showTimer !== null) return;
+      // Show custom install prompt after the user has interacted with the map, so it
+      // doesn't interrupt initial loading or override Largest Contentful Paint on Android.
+      showTimer = setTimeout(() => {
+        setShowPrompt(true);
+      }, 2000);
+    };
+
+    const handleInteraction = () => {
+      hasInteracted = true;
+      schedulePrompt();
+    };
+
     const handleBeforeInstallPrompt = (e: Event) => {
       // Prevent the default mini-infobar from appearing
       e.preventDefault();
@@ -38,15 +56,16 @@ export function InstallPrompt() {
       // Store the event for later use
       const promptEvent = e as BeforeInstallPromptEvent;
       setDeferredPrompt(promptEvent);
-
-      // Show custom install prompt after a short delay (2 seconds)
-      setTimeout(() => {
-        setShowPrompt(true);
-      }, 2000);
+      promptReady = true;
+      schedulePrompt();
     };
 
     const handleAppInstalled = () => {
       // Hide the install prompt
+      if (showTimer !== null) {
+        clearTimeout(showTimer);
+        showTimer = null;
+      }
       setShowPrompt(false);
       setDeferredPrompt(null);
 
@@ -56,10 +75,15 @@ export function InstallPrompt() {
       console.log('PWA was installed successfully');
     };
 
+    window.addEventListener('pointerdown', handleInteraction, { once: true, passive: true });
+    window.addEventListener('keydown', handleInteraction, { once: true, passive: true });
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
+      if (showTimer !== null) clearTimeout(showTimer);
+      window.removeEventListener('pointerdown', handleInteraction);
+      window.removeEventListener('keydown', handleInteraction);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };

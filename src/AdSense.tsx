@@ -22,10 +22,13 @@ export default function AdSense({
   className = '',
 }: AdSenseProps) {
   const adRef = useRef<HTMLModElement>(null);
+  const pushedRef = useRef(false);
 
   useEffect(() => {
+    if (pushedRef.current) return;
+    pushedRef.current = true;
     try {
-      if (typeof window !== 'undefined' && window.adsbygoogle) {
+      if (typeof window !== 'undefined') {
         window.adsbygoogle = window.adsbygoogle || [];
         window.adsbygoogle.push({});
       }
