@@ -409,6 +409,12 @@ function App() {
         {/* Kept in Chinese in every language: the schedule pages are Chinese-only, and these
             links are what search engines follow to them */}
         <nav aria-label="各縣市垃圾車時間表" lang="zh-Hant-TW" className="mx-auto mb-1.5 flex flex-wrap gap-x-3 gap-y-1">
+          <a
+            href="/live/"
+            className="underline-offset-4 hover:text-sky-600 hover:underline dark:hover:text-sky-400"
+          >
+            各縣市即時動態
+          </a>
           {cityRegistry.getAllAdapters().map(adapter => (
             <a
               key={adapter.cityId}

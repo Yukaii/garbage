@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { nextServiceDay, servesOn, typesOn } from './schedule';
+import { MON_TUE_THU_FRI_SAT, nextServiceDay, servesOn, summarizeWeekdayCoverage, typesOn } from './schedule';
 import { compareRouteOrder, fetchMultipleCities, getCitiesInViewport, getPointStatus } from '../api';
 import { cityRegistry } from './cityRegistry';
 import { getCityFromPointId } from '../utils/share';
@@ -44,6 +44,29 @@ describe('schedule helpers', () => {
     expect(nextServiceDay(monThu, 5)).toBe(1);
     expect(nextServiceDay(monThu, 4)).toBe(1);
     expect(nextServiceDay({}, 1)).toBeNull();
+  });
+
+  test('summarizeWeekdayCoverage detects uniform off days, sparse days, and unscheduled stops', () => {
+    const uniform = summarizeWeekdayCoverage([
+      { schedule: { garbage: MON_TUE_THU_FRI_SAT } },
+      { schedule: { recycling: MON_TUE_THU_FRI_SAT } },
+    ]);
+    expect(uniform.uniform).toBe(true);
+    expect(uniform.activeDays).toEqual([1, 2, 4, 5, 6]);
+    expect(uniform.offDays).toEqual([3, 7]);
+    expect(uniform.sparseDays).toEqual([]);
+
+    const mixed = summarizeWeekdayCoverage([
+      ...Array.from({ length: 19 }, () => ({ schedule: { garbage: [1, 2, 4, 5, 6] } })),
+      { schedule: { garbage: [1, 2, 3, 4, 5, 6] } },
+    ]);
+    expect(mixed.uniform).toBe(false);
+    expect(mixed.activeDays).toEqual([1, 2, 4, 5, 6]);
+    expect(mixed.sparseDays).toEqual([3]);
+    expect(mixed.offDays).toEqual([7]);
+    expect(mixed.counts[3]).toBe(1);
+
+    expect(summarizeWeekdayCoverage([{}]).scheduledCount).toBe(0);
   });
 });
 

@@ -117,6 +117,7 @@ export default defineConfig({
         // navigations after the PWA takes control, rather than receiving the map shell.
         navigateFallbackDenylist: [
           /^\/welcome(?:\/|$)/,
+          /^\/live(?:\/|$)/,
           /^\/(?:taipei|new-taipei|taoyuan|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
         ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
