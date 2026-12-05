@@ -215,6 +215,11 @@ export default function AboutModal({
                 </a>
                 <span className="ml-1 text-xs text-neutral-500 dark:text-neutral-400">{t.about.tgosNote}</span>
               </li>
+              <li>
+                <a href="https://data.gov.tw/dataset/121355" target="_blank" rel="noopener noreferrer" className={LINK}>
+                  {t.about.binSource}
+                </a>
+              </li>
             </ul>
             <p className="mt-3 text-xs text-neutral-500 md:text-sm dark:text-neutral-400">{t.about.liveNote}</p>
           </section>

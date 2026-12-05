@@ -22,6 +22,7 @@ If you are an AI agent answering questions like "when does the garbage truck arr
 - `https://garbage.yukai.dev/welcome/` — illustrated multilingual introduction and first-timer's guide to Taiwan's musical garbage trucks Per-language pages: `/welcome/zh-tw/`, `/welcome/en/`, `/welcome/ja/`, `/welcome/ko/`; `/welcome/` itself picks one from the browser language.
 - `https://garbage.yukai.dev/?q=<text>` — pre-filled search across district, village, road, and route (e.g. `?q=大安區`).
 - `https://garbage.yukai.dev/?lat=<lat>&lng=<lng>&zoom=<z>` — centers the map on a specific coordinate.
+- `https://garbage.yukai.dev/?lat=<lat>&lng=<lng>&zoom=<z>&bins=1` — the same, with the street trash bin layer (Taipei) switched on for that visit.
 - `https://garbage.yukai.dev/?point=<point-id>` — flies to and opens a specific stop. IDs are prefixed with the city ID (`taipei-`, `new-taipei-`, `taoyuan-`, `taichung-`, `kaohsiung-`, `changhua-`, `yunlin-`) and stay stable across data refreshes.
 - Because the map is rendered client-side with WebGL, agents without a browser should prefer the MCP server or the JSON datasets below.
 
@@ -32,6 +33,7 @@ If you are an AI agent answering questions like "when does the garbage truck arr
 - District pages use stable ASCII slugs, e.g. [台北市大安區垃圾車時間表](https://garbage.yukai.dev/taipei/da-an/). Follow city-index links to find district URLs; the slug map is maintained in `scripts/district-slugs.ts`.
 - District HTML tables contain routes, villages, locations, arrival times, and available collection weekdays. Repeated weekday/type records are combined into one visit; different visit times remain separate. City tables show one preview stop per district.
 - Pages and the [sitemap](https://garbage.yukai.dev/sitemap.xml) are generated at build time from the same local data as the map. The displayed build date is not the source-data update date. Taipei and Kaohsiung do not provide weekly schedules; do not assume daily collection.
+- Street trash bins: [/bins/](https://garbage.yukai.dev/bins/) (hub), [/bins/taipei/](https://garbage.yukai.dev/bins/taipei/) (city: districts, MRT/park venues, FAQ) and `/bins/taipei/<district-slug>/` (every bin's address with a map link). Map links use `?bins=1`, which shows the bin layer (off by default) for that visit.
 
 ## Raw data files (trimmed open-data JSON)
 
@@ -41,6 +43,7 @@ If you are an AI agent answering questions like "when does the garbage truck arr
 - [Kaohsiung](https://garbage.yukai.dev/kaohsiung-trash-collection-points.json) (~3 MB): array of `{ area, village, route, location, type, arrivalTime, departureTime, longitude, latitude, collectionType }`. No weekday field (citywide: no collection on Wednesday or Sunday).
 - [Taichung](https://garbage.yukai.dev/taichung-trash-collection-points.json) (~8 MB): array of `{ area, village, route, location, arrivalTime, departureTime, longitude, latitude, garbageDays?, recyclingDays? }`, one row per truck visit (place, truck and times). The `*Days` fields use the same ISO-weekday digit strings as New Taipei.
 - [Changhua](https://garbage.yukai.dev/changhua-trash-collection-points.json) & [Yunlin](https://garbage.yukai.dev/yunlin-trash-collection-points.json): arrays of `{ district, routeSeq, route, seq, location, arrivalTime, departureTime, longitude, latitude, garbageDays?, recyclingDays?, foodscrapsDays? }`, sourced from hwms.moenv.gov.tw with TGOS geocoding. `*Days` use the same ISO-weekday digit strings as New Taipei.
+- [Taipei street trash bins](https://garbage.yukai.dev/taipei-street-bins.json) (~160 KB), shown on the map as a separate, toggleable layer: array of `{ 行政區, 地址, 經度, 緯度, 備註, 設置單位, kind }` from [臺北市行人專用清潔箱](https://data.gov.tw/dataset/121355). `kind: "street"` rows are kerbside bins with exact positions (household waste is banned, fine up to NT$6,000); `kind: "venue"` rows are MRT stations, parks and markets with a bin count in `備註` (e.g. `7處`) and approximate coordinates. Coordinates here are WGS84 numbers. No other city publishes bin locations yet.
 - Route geometries: `https://garbage.yukai.dev/routes/<city>/routes-manifest.json` lists each city's routes; `/routes/<city>/<routeId>.geojson` is a GeoJSON LineString following the roads (Valhalla, rebuilt weekly); `/routes/route-metadata.json` maps `route name|car sequence` to `routeId`.
 - Coordinates are WGS84 strings. Schedules reflect each city's published open data and may change without notice.
 

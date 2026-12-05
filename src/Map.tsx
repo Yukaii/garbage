@@ -8,13 +8,17 @@ import {
   truckStop,
   groupPointsIntoRoutes,
   compareRouteOrder,
+  getCitiesInViewport,
+  MIN_DATA_LOAD_ZOOM,
 } from './api';
 import { useRouteGeometry } from './hooks/useRouteGeometry';
 import { useLiveTrucks } from './hooks/useLiveTrucks';
 import { isLiveCity, LIVE_CITIES, type LiveCity } from './live/feeds';
 import { findRouteTruck, liveTruckStop, minutesSince, routeKeysByVehicle, shortPlace } from './live/join';
 import { estimateTruckPosition } from './live/estimate';
-import { registerTruckIcons } from './utils/truckIcon';
+import { BIN_COLOR, registerMapIcons } from './utils/mapIcons';
+import { useStreetBins, useStreetBinsGuided, useStreetBinsSetting } from './hooks/useStreetBins';
+import { streetBinsGeoJson, type StreetBin } from './utils/streetBins';
 import { positionOnRoute, snapStopsToLine, type StopSnap } from './utils/routeLine';
 import type { TaipeiClock } from './utils/taipeiTime';
 import { nextServiceDay, typesOn } from './cities/schedule';
@@ -23,7 +27,7 @@ import type { City } from './cities/cityRegistry';
 import { useStopText } from './i18n/stopTranslations';
 import { StopTextLine } from './StopTextLine';
 import { localizeMapLabels } from './utils/mapLabels';
-import { Navigation, Route, X, Star, Share2, ChevronRight } from 'lucide-react';
+import { Navigation, Route, X, Star, Share2, ChevronRight, Trash2 } from 'lucide-react';
 import RouteSelector from './RouteSelector';
 import { applyMapPalette, MAP_PALETTE } from './utils/mapPalette';
 import RouteTimeline, { isStopPassed, truckSummary } from './RouteTimeline';
@@ -84,6 +88,10 @@ const MIN_LABEL_ZOOM_DESKTOP = 16.5;
 const MIN_LABEL_ZOOM_MOBILE = 17;
 // Overview truck dots: below this a city's trucks are just noise
 const TRUCK_MIN_ZOOM = 12;
+// Street bins: dots from the data-load zoom, the bin glyph once there's room for it
+const BIN_ICON_ZOOM = 15;
+// First-time visitors at street level in Taipei are offered the (off by default) bin layer
+const BIN_DISCOVERY_ZOOM = 14;
 
 export default function MapComponent({ points, darkMode, onMapLoaded, selectedRoute, onRouteSelect, onViewportChange, clock, starredPointIds = [], onToggleStar, isStarredListOpen = false, onCloseStarredList, allPoints = [] }: MapComponentProps) {
   const isDesktop = useIsDesktop();
@@ -119,6 +127,32 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     east: number;
     west: number;
   } | null>(null);
+
+  // Street trash bins (Taipei only so far): off by default (on for ?bins=1 links)
+  const [binsShown, setBinsShown] = useStreetBinsSetting();
+  const taipeiInView = viewportBounds !== null && getCitiesInViewport(viewportBounds, currentZoom).includes('taipei');
+  // First-time guidance: a discovery callout on the button for visitors who haven't used it, a tip
+  // on the bin card, and a callout the first time the layer is hidden (how to bring bins back)
+  const [binsGuided, markBinsGuided] = useStreetBinsGuided();
+  const binsDiscoverable = !binsShown && !binsGuided && taipeiInView && currentZoom >= BIN_DISCOVERY_ZOOM && !selectedRoute;
+  // Fetched when shown, or to count the bins a first-time visitor is offered; never outside Taipei
+  const streetBins = useStreetBins(taipeiInView && (binsShown || binsDiscoverable));
+  const binsInView = viewportBounds
+    ? streetBins.filter(bin => bin.lat >= viewportBounds.south && bin.lat <= viewportBounds.north && bin.lng >= viewportBounds.west && bin.lng <= viewportBounds.east).length
+    : 0;
+  const [binPopup, setBinPopup] = useState<StreetBin | null>(null);
+  const [showBinsReenableHint, setShowBinsReenableHint] = useState(false);
+  useEffect(() => {
+    if (!showBinsReenableHint) return;
+    const timer = setTimeout(() => setShowBinsReenableHint(false), 8000);
+    return () => clearTimeout(timer);
+  }, [showBinsReenableHint]);
+  const binsVisible = binsShown && !selectedRoute;
+  const binsGeoJson = streetBinsGeoJson(streetBins);
+  // One card at a time: opening a stop closes the bin card
+  useEffect(() => {
+    if (popupInfo) setBinPopup(null);
+  }, [popupInfo]);
 
   // Request geolocation permission on first load
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount (ref-guarded); later isDesktop changes must not re-prompt
@@ -392,6 +426,9 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       .map(feature => feature.properties.kind),
   );
 
+  // Bins on screen (the legend names them only when some are in view)
+  const showBinLegend = binsVisible && currentZoom >= MIN_DATA_LOAD_ZOOM && binsInView > 0;
+
   // Auto-fit bounds when route is selected
   useEffect(() => {
     if (selectedRoute && filteredPoints.length > 0 && mapRef.current) {
@@ -615,6 +652,16 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
     const feature = features[0];
 
+    if (feature.layer.id === 'street-bins-circle') {
+      const bin = streetBins.find(b => b.id === feature.properties.id);
+      if (bin) {
+        track('select_street_bin', { kind: bin.kind, district: bin.district });
+        setPopupInfo(null);
+        setBinPopup(bin);
+      }
+      return;
+    }
+
     // A truck opens its route (GPS trucks we can't match to a route have none)
     if (feature.layer.id === 'trucks-circle') {
       if (feature.properties.routeKey) openRoute(feature.properties.routeKey, 'truck_marker');
@@ -732,11 +779,51 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     setMapStyleType(prev => prev === 'street' ? 'satellite' : 'street');
   };
 
+  const toggleStreetBins = (source: 'button' | 'card' | 'discovery' = 'button') => {
+    const next = !binsShown;
+    setBinsShown(next);
+    if (!next) setBinPopup(null);
+    track('toggle_street_bins', { enabled: next, source });
+    // The first time bins are hidden, point at the button that brings them back
+    setShowBinsReenableHint(!next && !binsGuided);
+    markBinsGuided();
+    // Turned on somewhere with no data: say why nothing appears
+    if (next && !taipeiInView) setShareToast({ message: t.bins.taipeiOnly, type: 'success' });
+  };
+
+  // One callout beside the bin button at a time: after a first hide, how to bring bins back;
+  // otherwise, for a first-time visitor with bins in view, an offer to show them
+  const binsDiscoveryShown = binsDiscoverable && binsInView > 0;
+  const binsCallout = showBinsReenableHint
+    ? { message: t.bins.reenableHint, actions: [{ label: t.bins.dismiss, onClick: () => setShowBinsReenableHint(false) }] }
+    : binsDiscoveryShown
+      ? {
+          message: t.bins.discover(binsInView),
+          actions: [
+            { label: t.bins.showAction, primary: true, onClick: () => toggleStreetBins('discovery') },
+            {
+              label: t.bins.notNow,
+              onClick: () => {
+                track('dismiss_street_bins_discovery');
+                markBinsGuided();
+              },
+            },
+          ],
+        }
+      : null;
+  // Measure how often the offer is seen (once per page load), to compare with how often it's taken
+  const discoveryTracked = useRef(false);
+  useEffect(() => {
+    if (!binsDiscoveryShown || discoveryTracked.current) return;
+    discoveryTracked.current = true;
+    track('view_street_bins_discovery');
+  }, [binsDiscoveryShown]);
+
   const handleMapLoad = () => {
     // Before any layer mounts (child layer effects run before this component's), so the truck
     // layer finds its icons; the resolver also redraws them after style reloads
     const map = mapRef.current?.getMap();
-    if (map) registerTruckIcons(map);
+    if (map) registerMapIcons(map);
     setIsMapReady(true);
     if (!hasNotifiedMapLoaded.current && onMapLoaded) {
       hasNotifiedMapLoaded.current = true;
@@ -819,7 +906,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         initialViewState={getInitialViewState()}
         style={{ width: '100%', height: '100%' }}
         mapStyle={getMapStyle()}
-        interactiveLayerIds={['clusters', 'unclustered-point', 'trucks-circle']}
+        interactiveLayerIds={['clusters', 'unclustered-point', 'street-bins-circle', 'trucks-circle']}
         onClick={handleMapClick}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
@@ -839,6 +926,59 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         {!selectedRoute && <Layer {...clusterLayer} />}
         {!selectedRoute && <Layer {...clusterCountLayer} />}
         <Layer {...unclusteredPointLayer} />
+      </Source>
+
+      {/* Street bins: always mounted (toggled by visibility) so they stay above stops and below trucks.
+          Street bins are violet dots; venues (counts, approximate positions) are white with a violet ring. */}
+      <Source id="street-bins" type="geojson" data={binsGeoJson}>
+        <Layer
+          id="street-bins-circle"
+          type="circle"
+          minzoom={MIN_DATA_LOAD_ZOOM}
+          layout={{ visibility: binsVisible ? 'visible' : 'none' }}
+          paint={{
+            'circle-radius': [
+              'interpolate', ['linear'], ['zoom'],
+              12, ['match', ['get', 'kind'], 'venue', 4, 3],
+              BIN_ICON_ZOOM, ['match', ['get', 'kind'], 'venue', 11, 9],
+              18, ['match', ['get', 'kind'], 'venue', 14, 12],
+            ],
+            'circle-color': ['match', ['get', 'kind'], 'venue', '#ffffff', BIN_COLOR],
+            'circle-stroke-color': ['match', ['get', 'kind'], 'venue', BIN_COLOR, '#ffffff'],
+            'circle-stroke-width': ['match', ['get', 'kind'], 'venue', 2.5, 1.5],
+          }}
+        />
+        <Layer
+          id="street-bins-icon"
+          type="symbol"
+          minzoom={BIN_ICON_ZOOM}
+          layout={{
+            visibility: binsVisible ? 'visible' : 'none',
+            'icon-image': ['match', ['get', 'kind'], 'venue', 'bin-violet', 'bin-white'],
+            'icon-size': 0.85,
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+          }}
+        />
+        {/* Venue bin count beside the ring ("7"), so a venue pin isn't mistaken for a single bin */}
+        <Layer
+          id="street-bins-count"
+          type="symbol"
+          minzoom={BIN_ICON_ZOOM}
+          filter={['==', ['get', 'kind'], 'venue']}
+          layout={{
+            visibility: binsVisible ? 'visible' : 'none',
+            'text-field': ['to-string', ['get', 'count']],
+            'text-size': 11,
+            'text-offset': [1.5, -1.1],
+            'text-allow-overlap': true,
+          }}
+          paint={{
+            'text-color': '#ffffff',
+            'text-halo-color': BIN_COLOR,
+            'text-halo-width': 2,
+          }}
+        />
       </Source>
 
       {/* Overview trucks: solid green for GPS, white with a green ring for timetable estimates */}
@@ -1148,6 +1288,64 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         );
       })()}
 
+      {binPopup && !popupInfo && (
+        <Popup
+          longitude={binPopup.lng}
+          latitude={binPopup.lat}
+          anchor="bottom"
+          maxWidth="none"
+          focusAfterOpen={false}
+          onClose={() => setBinPopup(null)}
+          closeButton={true}
+          closeOnClick={false}
+        >
+          <div className="w-[248px] max-w-[calc(100vw-48px)] overflow-hidden rounded-xl text-neutral-900 dark:text-neutral-100">
+            <div className="border-b border-violet-200 bg-violet-50 px-4 pt-3.5 pb-3 dark:border-violet-900/60 dark:bg-violet-950/40">
+              <div className="flex items-center gap-1.5 pr-7 text-xs font-semibold text-violet-700 dark:text-violet-300">
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {binPopup.kind === 'venue' ? t.bins.venueTitle : t.bins.streetTitle}
+                {binPopup.kind === 'venue' && binPopup.count !== undefined && (
+                  <span className="font-normal text-violet-600/80 tabular-nums dark:text-violet-300/80">· {t.bins.venueCount(binPopup.count)}</span>
+                )}
+              </div>
+              <h3 className="m-0 mt-1 text-[15px] leading-snug font-semibold text-neutral-900 dark:text-neutral-50">{binPopup.address}</h3>
+              <p className="m-0 mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">{binPopup.district}</p>
+            </div>
+            <div className="px-4 pt-3 pb-4">
+              <p className="m-0 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+                {binPopup.kind === 'venue' ? t.bins.venueNote : t.bins.householdBan}
+              </p>
+              {/* Until the toggle has been used once: where to turn this layer off and on */}
+              {!binsGuided && (
+                <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-neutral-100 px-2.5 py-2 text-[11px] leading-snug text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                  <span className="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded bg-violet-600 text-white" aria-hidden="true">
+                    <Trash2 className="h-2.5 w-2.5" />
+                  </span>
+                  <span>{t.bins.cardTip}</span>
+                </div>
+              )}
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${binPopup.lat},${binPopup.lng}&travelmode=walking`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('get_directions', { city: 'taipei', target: 'street_bin' })}
+                className="mt-3 flex h-9 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3 text-xs font-semibold text-white no-underline transition-colors outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white dark:focus-visible:ring-neutral-500 dark:focus-visible:ring-offset-neutral-900"
+              >
+                <Navigation className="h-3.5 w-3.5" />
+                <span>{t.stop.navigate}</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => toggleStreetBins('card')}
+                className="mt-1.5 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg bg-transparent text-xs font-medium text-neutral-500 transition-colors outline-none hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+              >
+                {t.bins.hideLayer}
+              </button>
+            </div>
+          </div>
+        </Popup>
+      )}
+
       {/* Truck: at its GPS fix when the city's feed has it, else where the timetable puts it */}
       {(liveTruck ?? truckPosition) && (
         <Marker
@@ -1228,19 +1426,25 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       <NavigationControl position="top-right" />
     </MapLibre>
 
-    {/* What the overview's truck dots mean, so an estimate is never mistaken for GPS */}
-    {!selectedRoute && truckKinds.size > 0 && currentZoom >= TRUCK_MIN_ZOOM && (
+    {/* What the overview's dots mean, so an estimate is never mistaken for GPS, nor a bin for a stop */}
+    {!selectedRoute && ((truckKinds.size > 0 && currentZoom >= TRUCK_MIN_ZOOM) || showBinLegend) && (
       <div className="pointer-events-none absolute bottom-16 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full border border-neutral-200 bg-white/95 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap text-neutral-700 shadow-md backdrop-blur-md md:bottom-4 dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300">
-        {truckKinds.has('live') && (
+        {truckKinds.has('live') && currentZoom >= TRUCK_MIN_ZOOM && (
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-green-600 ring-2 ring-white dark:ring-neutral-900" aria-hidden="true" />
             {t.live.gps}
           </span>
         )}
-        {truckKinds.has('estimate') && (
+        {truckKinds.has('estimate') && currentZoom >= TRUCK_MIN_ZOOM && (
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full border-2 border-green-600 bg-white" aria-hidden="true" />
             {t.live.estimate}
+          </span>
+        )}
+        {showBinLegend && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-neutral-900" style={{ backgroundColor: BIN_COLOR }} aria-hidden="true" />
+            {t.bins.legend}
           </span>
         )}
       </div>
@@ -1277,6 +1481,9 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         viewportBounds={viewportBounds}
         mapStyleType={mapStyleType}
         onMapStyleToggle={toggleMapStyle}
+        streetBinsShown={binsShown}
+        onStreetBinsToggle={() => toggleStreetBins('button')}
+        streetBinsCallout={binsCallout}
         onLocateClick={handleLocate}
         isLocating={isLocating}
       />

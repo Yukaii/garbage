@@ -5,6 +5,7 @@ import { circleIntersectsBounds, findNearby, haversineMeters, routeStops, search
 import { cityOfPointId, loadCity } from './data';
 import { cachedFeed } from '../live';
 import { LIVE_CITIES, LIVE_SOURCES } from '../../src/live/feeds';
+import { findNearbyBins, inBinCoverage, loadStreetBins } from './bins';
 
 const cityIds = cityRegistry.getCityIds() as [City, ...City[]];
 const citySchema = z.enum(cityIds).describe(`City id: ${cityIds.join(', ')}`);
@@ -198,6 +199,53 @@ export function registerTools(server: McpServer): void {
         );
       } catch (error) {
         return fail(`The ${city} live feed is unavailable: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    },
+  );
+
+  server.registerTool(
+    'find_street_bins',
+    {
+      title: 'Find public trash cans nearby',
+      description:
+        'Find public trash cans (pedestrian street bins, 行人專用清潔箱) near a coordinate, nearest first. Taipei only for now (no other city publishes bin locations). ' +
+        '`street` bins are kerbside bins placed by the EPA, at exact positions; `venue` entries are MRT stations, parks and malls that run their own bins, with `binCount` and an approximate position. ' +
+        'These bins are for small litter only: household waste is banned (fines up to NT$6,000), so for household garbage use find_nearby_points instead. Each result has a `mapUrl` to show the user.',
+      inputSchema: z.object({
+        lat: z.number().min(21).max(26).describe('Latitude (WGS84)'),
+        lng: z.number().min(118).max(123).describe('Longitude (WGS84)'),
+        radiusMeters: z.number().int().min(50).max(2000).default(500),
+        limit: z.number().int().min(1).max(20).default(5),
+        kind: z.enum(['street', 'venue']).optional().describe('Only kerbside bins (street) or only venues (venue)'),
+      }),
+      outputSchema: z.object({
+        coverage: z.string().describe('Where bin data exists'),
+        source: z.string().describe('Open-data listing (政府資料開放授權條款 v1)'),
+        bins: z.array(
+          z.object({
+            kind: z.enum(['street', 'venue']),
+            district: z.string(),
+            address: z.string(),
+            latitude: z.number(),
+            longitude: z.number(),
+            distanceMeters: z.number(),
+            binCount: z.number().optional().describe('Venues only: bins at the venue'),
+            mapUrl: z.string().describe('Interactive map centred on the bin, bin layer on'),
+          }),
+        ),
+      }),
+      annotations: readOnly,
+    },
+    async ({ lat, lng, radiusMeters, limit, kind }) => {
+      const meta = { coverage: 'Taipei City', source: 'https://data.gov.tw/dataset/121355' };
+      if (!inBinCoverage(lat, lng)) {
+        return ok({ ...meta, bins: [] }, 'No street-bin data here: only Taipei City publishes public trash can locations so far.');
+      }
+      try {
+        const bins = findNearbyBins(await loadStreetBins(), lat, lng, radiusMeters, limit, kind);
+        return ok({ ...meta, bins }, `${bins.length} trash can location(s) within ${radiusMeters} m.`);
+      } catch (error) {
+        return fail(`Could not load street-bin data: ${error instanceof Error ? error.message : String(error)}`);
       }
     },
   );

@@ -118,6 +118,7 @@ export default defineConfig({
         navigateFallbackDenylist: [
           /^\/welcome(?:\/|$)/,
           /^\/live(?:\/|$)/,
+          /^\/bins(?:\/|$)/,
           /^\/(?:taipei|new-taipei|taoyuan|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
         ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
@@ -142,10 +143,10 @@ export default defineConfig({
             },
           },
           {
-            // City point data changes at most weekly: serve the cached copy instantly and
+            // City point data (and Taipei's street bins) changes at most weekly: serve the cached copy instantly and
             // refresh it in the background, instead of blocking on the network
             // (Taichung's published file is ~8 MB).
-            urlPattern: ({ sameOrigin, url }) => sameOrigin && /-?trash-collection-points\.json$/.test(url.pathname),
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && /(?:-?trash-collection-points|-street-bins)\.json$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'city-data',

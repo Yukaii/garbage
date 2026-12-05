@@ -9,9 +9,11 @@
 import { fetchJson } from './http';
 import { fetchHwmsCountyStops, mergeHwmsStops, type HwmsCity } from './hwms';
 import { fetchTaoyuanStops } from './taoyuan';
+import { fetchStreetBins } from './streetBins';
 
 export interface RecordView {
   name: string;
+  /** HHMM; empty for sources without times (see `Source.hasTimes`). */
   time: string;
   lat: number;
   lng: number;
@@ -27,11 +29,14 @@ export interface SourceResult {
 }
 
 export interface Source {
-  city: 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
+  /** A city's collection points, or another dataset refreshed the same way (`taipei-bins`). */
+  city: 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin' | 'taipei-bins';
   /** File name on the data branch. */
   file: string;
   /** A real refresh of this city never has fewer records than this. */
   minRecords: number;
+  /** False for datasets without arrival times, which skips the HHMM check. */
+  hasTimes?: boolean;
   fetch(options: {
     loadGeocodes: (city: 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin') => Promise<GeocodeLookup>;
   }): Promise<SourceResult>;
@@ -358,6 +363,28 @@ function hwmsSource(city: HwmsCity, minRecords: number): Source {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Taipei street trash bins (a map layer, not collection points): data.taipei Big5 CSVs
+// ---------------------------------------------------------------------------
+
+const taipeiBins: Source = {
+  city: 'taipei-bins',
+  file: 'taipei-street-bins.json',
+  // ~633 kerbside bins + ~130 venues
+  minRecords: 500,
+  hasTimes: false,
+  async fetch() {
+    const rows = await fetchStreetBins();
+    const venues = rows.filter(r => r.kind === 'venue').length;
+    return {
+      content: jsonLines(rows),
+      records: rows.map(r => ({ name: r.地址, time: '', lat: r.緯度, lng: r.經度 })),
+      notes: [`${rows.length - venues} street bins, ${venues} venues`],
+    };
+  },
+  countPrevious: content => (JSON.parse(content) as unknown[]).length,
+};
+
 export const SOURCES: Record<Source['city'], Source> = {
   taipei,
   'new-taipei': newTaipei,
@@ -366,4 +393,5 @@ export const SOURCES: Record<Source['city'], Source> = {
   kaohsiung,
   changhua: hwmsSource('changhua', 3_000),
   yunlin: hwmsSource('yunlin', 350),
+  'taipei-bins': taipeiBins,
 };

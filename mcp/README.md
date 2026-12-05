@@ -13,6 +13,7 @@ The server reuses the web app's city adapters (`../src/cities`), keeping field m
 | `search_points` | Search stops in a city by district, village, road, or route keyword |
 | `get_schedule` | Retrieve a stop along with every stop on its route in arrival order |
 | `get_live_trucks` | Live truck positions for New Taipei or Taichung, optionally nearest a coordinate |
+| `find_street_bins` | Public trash cans (Taipei's pedestrian street bins and MRT/park venues) within 50–2,000 m of a coordinate, nearest first |
 
 All tools are annotated read-only and return `structuredContent` alongside a plain-text summary. All times are in `Asia/Taipei`.
 

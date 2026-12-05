@@ -6,9 +6,15 @@ import {
   describeWeekdayCoverage,
   escapeHtml,
   formatSchedule,
+  binCountLabel,
+  binMapUrl,
+  renderBinsCityPage,
+  renderBinsDistrictPage,
+  renderBinsHubPage,
   renderLivePage,
   renderSchedulePage,
 } from './prerender';
+import type { StreetBin } from '../src/utils/streetBins';
 import { MON_TUE_THU_FRI_SAT, summarizeWeekdayCoverage } from '../src/cities/schedule';
 import type { UnifiedTrashCollectionPoint } from '../src/types';
 
@@ -150,4 +156,56 @@ test('static district and city pages include async GA tag and open_map click eve
   expect(cityHtml).toContain(`gtag('event','open_map',{"city":"new-taipei","from":"schedule_page","transport_type":"beacon"})`);
   expect(cityHtml).not.toContain('"district"');
   expect(cityHtml).not.toContain('utm_');
+});
+
+const bin = (over: Partial<StreetBin>): StreetBin => ({
+  id: 0, kind: 'street', district: '中正區', address: '公園路台大醫院公車站旁', lng: 121.5168, lat: 25.0413, note: '', ...over,
+});
+const bins = [
+  bin({ id: 0 }),
+  bin({ id: 1, address: '中山南路20號（國家圖書館）', lat: 25.0365 }),
+  bin({ id: 2, kind: 'venue', address: '中正紀念堂', count: 12, lat: 25.0347, lng: 121.5218 }),
+  bin({ id: 3, kind: 'venue', district: '北投區', address: '北投公園', count: 6, lat: 25.1365, lng: 121.5065 }),
+];
+
+test('bin map links open the map on the bin with the layer on', () => {
+  expect(binMapUrl(25.0413, 121.5168)).toBe('https://garbage.yukai.dev/?lat=25.041300&lng=121.516800&zoom=18&bins=1');
+});
+
+test('bin counts describe venue-only districts without "0 個"', () => {
+  expect(binCountLabel(bins.filter(b => b.district === '中正區'))).toBe('2 個行人專用清潔箱與 1 處場域');
+  expect(binCountLabel(bins.filter(b => b.district === '北投區'))).toBe('1 處捷運站、公園等場域清潔箱');
+});
+
+test('bin district page: canonical, every address with a map link, Place list, schedule cross-link', () => {
+  const html = renderBinsDistrictPage('taipei', '中正區', bins.filter(b => b.district === '中正區'), '');
+  expect(html).toContain('<link rel="canonical" href="https://garbage.yukai.dev/bins/taipei/zhongzheng/">');
+  expect(html).toContain('<title>中正區垃圾桶位置｜台北市中正區 2 個行人專用清潔箱與 1 處場域地圖</title>');
+  expect(html).toContain('列出 2 個環保局設置的行人專用清潔箱地址，以及捷運站、公園等 1 處場域的 12 個清潔箱');
+  expect(html).toContain('公園路台大醫院公車站旁');
+  expect(html).toContain(binMapUrl(25.0413, 121.5168).replaceAll('&', '&amp;'));
+  expect(html).toContain('"@type":"ItemList"');
+  expect(html).toContain('"numberOfItems":2');
+  expect(html).toContain('href="/taipei/zhongzheng/"');
+  expect(html).not.toContain('googletagmanager');
+});
+
+test('bin city page links every district and lists venues by count', () => {
+  const html = renderBinsCityPage('taipei', bins, '');
+  expect(html).toContain('href="/bins/taipei/zhongzheng/"');
+  expect(html).toContain('href="/bins/taipei/beitou/"');
+  expect(html).toContain('"@type":"FAQPage"');
+  expect(html.indexOf('中正紀念堂')).toBeLessThan(html.indexOf('北投公園'));
+});
+
+test('bin hub lists cities with data and points elsewhere to the schedules', () => {
+  const html = renderBinsHubPage([{ cityId: 'taipei', streetCount: 633, venueCount: 130 }], '');
+  expect(html).toContain('href="/bins/taipei/"');
+  expect(html).toContain('633 個行人專用清潔箱');
+  expect(html).toContain('href="/kaohsiung/"');
+});
+
+test('bin pages tag map clicks as bins_page in GA', () => {
+  expect(analyticsTag('G-TEST', 'taipei', '中正區', 'bins_page')).toContain('"from":"bins_page"');
+  expect(analyticsTag('G-TEST')).toContain('"from":"live_page"');
 });

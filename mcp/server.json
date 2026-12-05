@@ -9,7 +9,7 @@
     "source": "github",
     "subfolder": "mcp"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "icons": [
     {
       "src": "https://garbage.yukai.dev/icons/icon-192.png",
@@ -37,7 +37,7 @@
         "webApp": "https://garbage.yukai.dev",
         "auth": "none",
         "cities": ["taipei", "new-taipei", "taoyuan", "taichung", "kaohsiung", "changhua", "yunlin"],
-        "tools": ["list_cities", "find_nearby_points", "search_points", "get_schedule", "get_live_trucks"]
+        "tools": ["list_cities", "find_nearby_points", "search_points", "get_schedule", "get_live_trucks", "find_street_bins"]
       }
     }
   }

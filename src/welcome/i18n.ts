@@ -212,6 +212,14 @@ export interface WelcomeCopy {
     title: string;
     items: ReadonlyArray<{ title: string; body: string }>;
   };
+  /** Street trash bins (Taipei): opens the map with the bin layer on, and the Chinese /bins/ list. */
+  bins: {
+    eyebrow: string;
+    title: string;
+    body: string;
+    mapCta: string;
+    listCta: string;
+  };
   finalCta: {
     title: string;
     body: string;
@@ -328,6 +336,13 @@ export const COPY: Record<Locale, WelcomeCopy> = {
           body: '路況與清運量會讓到站時間差個幾分鐘，提早站定位最保險。',
         },
       ],
+    },
+    bins: {
+      eyebrow: '在外面找垃圾桶？',
+      title: '台北街頭的垃圾桶在哪裡',
+      body: '台北路邊垃圾桶不多，主要在公車站、捷運站出入口和人行道旁。地圖可以顯示台北市 600 多個行人專用清潔箱，以及捷運站、公園等 100 多處場域的清潔箱。清潔箱只收隨手產生的小垃圾，嚴禁丟家用垃圾（最高罰 6,000 元），家用垃圾請交給垃圾車。',
+      mapCta: '在地圖上顯示清潔箱',
+      listCta: '依行政區查看清單',
     },
     finalCta: {
       title: '今晚的垃圾車，準備好要追了嗎？',
@@ -446,6 +461,13 @@ export const COPY: Record<Locale, WelcomeCopy> = {
         },
       ],
     },
+    bins: {
+      eyebrow: 'Out and about?',
+      title: 'Where are the trash cans in Taipei?',
+      body: "Public bins are scarce in Taipei: most sit at bus stops, MRT exits and along sidewalks. The map can show the city's 600+ pedestrian bins, plus bins at over 100 MRT stations, parks and malls. They're for small litter only: household rubbish is banned (fines up to NT$6,000) and goes to the garbage truck instead.",
+      mapCta: 'Show trash cans on the map',
+      listCta: 'District list (Chinese)',
+    },
     finalCta: {
       title: 'Ready to catch tonight’s truck?',
       body: 'No app store needed. Open the map in your browser and star your stops; add it to your home screen and schedules work offline too.',
@@ -563,6 +585,13 @@ export const COPY: Record<Locale, WelcomeCopy> = {
         },
       ],
     },
+    bins: {
+      eyebrow: '外出先でゴミ箱を探すなら',
+      title: '台北のゴミ箱はどこにある？',
+      body: '台北は街なかのゴミ箱が少なく、主にバス停、MRT の出入口、歩道沿いにあります。地図では台北市の歩行者用ゴミ箱 600 か所以上と、MRT 駅・公園など 100 か所以上の施設のゴミ箱を表示できます。捨てられるのは手持ちの小さなごみだけで、家庭ごみは禁止（最高 6,000 台湾ドルの罰金）。家庭ごみはゴミ収集車へ出しましょう。',
+      mapCta: '地図でゴミ箱を表示',
+      listCta: '区ごとの一覧（中国語）',
+    },
     finalCta: {
       title: '今夜のゴミ収集車を探しに行きませんか？',
       body: 'インストール不要ですぐ使えます。よく行く停留所はお気に入りに登録でき、ホーム画面に追加すればオフラインでも時刻表を確認できます。',
@@ -679,6 +708,13 @@ export const COPY: Record<Locale, WelcomeCopy> = {
           body: '교통 상황과 수거량에 따라 몇 분씩 일찍 혹은 늦게 올 수 있어요.',
         },
       ],
+    },
+    bins: {
+      eyebrow: '밖에서 쓰레기통을 찾는다면',
+      title: '타이베이 쓰레기통은 어디에 있을까?',
+      body: '타이베이는 길거리 쓰레기통이 적고, 주로 버스 정류장, MRT 출입구, 인도 옆에 있습니다. 지도에서 타이베이시 보행자 전용 쓰레기통 600곳 이상과 MRT 역·공원 등 100곳 이상 시설의 쓰레기통을 볼 수 있습니다. 작은 쓰레기만 버릴 수 있고 가정용 쓰레기는 금지(최대 NT$6,000 벌금)이니, 가정용 쓰레기는 쓰레기차에 버리세요.',
+      mapCta: '지도에서 쓰레기통 보기',
+      listCta: '구별 목록 (중국어)',
     },
     finalCta: {
       title: '오늘 밤 쓰레기차, 직접 잡으러 가볼까요?',

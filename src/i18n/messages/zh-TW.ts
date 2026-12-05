@@ -160,6 +160,26 @@ export const zhTW = {
     locateFailed: '無法取得目前位置，請確認已開啟瀏覽器的定位權限',
   },
 
+  /** Street trash bins layer (Taipei's 行人專用清潔箱 open data) */
+  bins: {
+    show: '顯示行人清潔箱',
+    hide: '隱藏行人清潔箱',
+    streetTitle: '行人專用清潔箱',
+    venueTitle: '場域清潔箱',
+    venueCount: (count: number) => `共 ${count} 處`,
+    venueNote: '由場域自行設置，位置為場域概略位置',
+    householdBan: '嚴禁投入家用垃圾，違者重罰新臺幣 6,000 元',
+    legend: '行人清潔箱',
+    taipeiOnly: '行人清潔箱目前僅有臺北市資料',
+    cardTip: '點地圖左側的清潔箱按鈕，可隨時隱藏或重新顯示這個圖層',
+    hideLayer: '隱藏清潔箱',
+    reenableHint: '已隱藏清潔箱，點這個按鈕可重新顯示',
+    dismiss: '知道了',
+    discover: (count: number) => `這附近有 ${count} 個行人清潔箱`,
+    showAction: '顯示',
+    notNow: '不用了',
+  },
+
   starred: {
     title: '收藏站點',
     close: '關閉收藏列表',
@@ -242,6 +262,7 @@ export const zhTW = {
     liveNote: '其他縣市未公開垃圾車即時位置，地圖上的車輛是依班表推算的預估位置。',
     tgos: '內政部地理資訊圖資雲服務平台（TGOS）：地理編碼服務',
     tgosNote: '（台中市、高雄市、彰化縣、雲林縣地址座標轉換）',
+    binSource: '臺北市資料大平臺：臺北市行人專用清潔箱',
     updatedAt: (date: string) => `（資料更新於 ${date}）`,
     faqTitle: '常見問題',
     faq: [
