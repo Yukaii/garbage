@@ -1,0 +1,34 @@
+[
+  {
+    "date": "2026-12-05T14:23:02.460Z",
+    "sha": "eb91c38c5bd169e3424480f905c6450b7e198cb0",
+    "shortSha": "eb91c38",
+    "trigger": "push",
+    "bundle": {
+      "initialJsBytes": 363677,
+      "initialJsGzipBytes": 127040,
+      "initialCssBytes": 70127,
+      "initialCssGzipBytes": 12274,
+      "mapChunkGzipBytes": 327453,
+      "mapCssGzipBytes": 10250,
+      "workerBytes": 519751,
+      "initialJsFiles": [
+        "/assets/i18n-AXk87nhN.js",
+        "/assets/main-DIxMEFI0.js",
+        "/assets/star-CVxvw2Ss.js"
+      ],
+      "initialCssFiles": [
+        "/assets/main-DWX9OemC.css"
+      ]
+    },
+    "lighthouse": {
+      "score": 74,
+      "fcpMs": 1519,
+      "lcpMs": 2098,
+      "cls": 0.0062,
+      "tbtMs": 1349,
+      "speedIndexMs": 2011,
+      "lcpElement": "<h1 class=\"text-[15px] leading-[1.15] font-bold tracking-tight text-neutral-900 dark:…\">"
+    }
+  }
+]
