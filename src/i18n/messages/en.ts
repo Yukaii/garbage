@@ -7,6 +7,7 @@ export const en: Messages = {
   cities: {
     taipei: 'Taipei',
     'new-taipei': 'New Taipei',
+    taoyuan: 'Taoyuan',
     taichung: 'Taichung',
     kaohsiung: 'Kaohsiung',
     changhua: 'Changhua',
@@ -234,6 +235,7 @@ export const en: Messages = {
     sources: {
       taipei: 'Taipei City open data: garbage truck collection points',
       'new-taipei': 'New Taipei City open data: garbage and recycling truck routes',
+      taoyuan: 'Taoyuan Environmental Management Office: garbage collection route schedules',
       taichung: 'Taichung City open data: scheduled garbage collection points',
       kaohsiung: 'Kaohsiung City open data: garbage truck routes and stops',
       changhua: 'Ministry of Environment, national garbage truck route search: Changhua County',

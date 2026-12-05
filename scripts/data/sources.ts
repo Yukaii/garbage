@@ -8,6 +8,7 @@
  */
 import { fetchJson } from './http';
 import { fetchHwmsCountyStops, mergeHwmsStops, type HwmsCity } from './hwms';
+import { fetchTaoyuanStops } from './taoyuan';
 
 export interface RecordView {
   name: string;
@@ -26,7 +27,7 @@ export interface SourceResult {
 }
 
 export interface Source {
-  city: 'taipei' | 'new-taipei' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
+  city: 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
   /** File name on the data branch. */
   file: string;
   /** A real refresh of this city never has fewer records than this. */
@@ -120,6 +121,33 @@ const newTaipei: Source = {
       content: jsonLines(rows),
       records: rows.map(r => ({ name: r.name ?? '', time: hhmm(r.time ?? ''), lat: Number(r.latitude), lng: Number(r.longitude) })),
       notes: [`${districts} districts`],
+    };
+  },
+  countPrevious: content => (JSON.parse(content) as unknown[]).length,
+};
+
+// ---------------------------------------------------------------------------
+// Taoyuan: route.tyoem.gov.tw (all 13 districts, native WGS84 coordinates)
+// ---------------------------------------------------------------------------
+
+const taoyuan: Source = {
+  city: 'taoyuan',
+  file: 'taoyuan-trash-collection-points.json',
+  minRecords: 5_000,
+  async fetch() {
+    const { records, routeCount, districtCount, skippedCount } = await fetchTaoyuanStops();
+    return {
+      content: jsonLines(records),
+      records: records.map(r => ({
+        name: r.location,
+        time: r.arrivalTime,
+        lat: Number(r.latitude),
+        lng: Number(r.longitude),
+      })),
+      notes: [
+        `${districtCount} districts, ${routeCount} routes`,
+        ...(skippedCount > 0 ? [`${skippedCount} skipped (blank/invalid time or coordinates)`] : []),
+      ],
     };
   },
   countPrevious: content => (JSON.parse(content) as unknown[]).length,
@@ -333,6 +361,7 @@ function hwmsSource(city: HwmsCity, minRecords: number): Source {
 export const SOURCES: Record<Source['city'], Source> = {
   taipei,
   'new-taipei': newTaipei,
+  taoyuan,
   taichung,
   kaohsiung,
   changhua: hwmsSource('changhua', 3_000),

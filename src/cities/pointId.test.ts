@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { ensureUniqueIds, legacyIdCity, stablePointId } from './pointId';
 import { TaipeiAdapter } from './adapters/TaipeiAdapter';
 import { NewTaipeiAdapter } from './adapters/NewTaipeiAdapter';
-import type { NewTaipeiTrashCollectionPoint, TaipeiTrashCollectionPoint } from '../types';
+import { TaoyuanAdapter } from './adapters/TaoyuanAdapter';
+import type { NewTaipeiTrashCollectionPoint, TaipeiTrashCollectionPoint, TaoyuanTrashCollectionPoint } from '../types';
 
 describe('stablePointId', () => {
   // These IDs are stored in users' browsers and in shared links. If this test fails,
@@ -44,6 +45,30 @@ describe('IDs survive upstream renumbering', () => {
       ({ lineid: '207001', linename: 'A路線', rank, name: '獅頭路15-1號', time: '13:00' }) as NewTaipeiTrashCollectionPoint;
     expect(adapter.mapToUnified(row('1')).id).toBe(adapter.mapToUnified(row('2')).id);
     expect(adapter.mapToUnified(row('7')).sequence).toBe(7);
+  });
+
+  test('Taoyuan ignores seq, poiId, and route version in routingId', () => {
+    const adapter = new TaoyuanAdapter();
+    const row = (over: Partial<TaoyuanTrashCollectionPoint>): TaoyuanTrashCollectionPoint => ({
+      district: '桃園區',
+      village: '泰山里',
+      routingId: 'lagi2-003_4_1',
+      route: '桃園區 中路區第一區',
+      poiId: 25279,
+      seq: 1,
+      location: '泰成路62巷67號至37號',
+      arrivalTime: '1655',
+      departureTime: '1700',
+      longitude: '121.29755',
+      latitude: '24.9888',
+      garbageDays: '12456',
+      ...over,
+    });
+    const first = adapter.mapToUnified(row({}));
+    const renumbered = adapter.mapToUnified(row({ seq: 5, poiId: 99999, routingId: 'lagi2-003_5_1' }));
+    expect(first.id).toBe(renumbered.id);
+    expect(first.id.startsWith('taoyuan-')).toBe(true);
+    expect(renumbered.sequence).toBe(5);
   });
 });
 

@@ -11,6 +11,15 @@ import {
   type HwmsRawStop,
 } from './hwms';
 import { parseCSVText } from '../geocoding/process-tgos-results';
+import {
+  extractTaoyuanSession,
+  extractTaoyuanVillage,
+  normalizeTaoyuanStop,
+  parseRunTypeRecycling,
+  parseTaoyuanDayText,
+  type TaoyuanRawRoute,
+  type TaoyuanRawStop,
+} from './taoyuan';
 import { validateRecords } from './validate';
 
 describe('expandTaichung', () => {
@@ -184,5 +193,108 @@ describe('process-tgos-results parseCSVText', () => {
     // Without metadata, preserveIdeographicComma still prevents rewriting 、 to ,
     const noMeta = parseCSVText(csv, undefined, true);
     expect(noMeta[0]!.Address).toBe('雲林縣斗南鎮東科七街(二、四、六)');
+  });
+});
+
+describe('taoyuan helpers', () => {
+  test('extractTaoyuanSession reads random_form and district options', () => {
+    const html = `
+      <input type="hidden" id="random_form" value="-12345">
+      <select id="realtime-gid">
+        <option value="">請選擇行政區</option>
+        <option value="lagi2-003">桃園區</option>
+        <option value="lagi2-004">中壢區</option>
+      </select>
+    `;
+    expect(extractTaoyuanSession(html)).toEqual({
+      randomForm: '-12345',
+      districts: [
+        { gid: 'lagi2-003', name: '桃園區' },
+        { gid: 'lagi2-004', name: '中壢區' },
+      ],
+    });
+  });
+
+  test('parseTaoyuanDayText and parseRunTypeRecycling decode schedule formats', () => {
+    expect(parseTaoyuanDayText('班表時間：16:55')).toEqual({ kind: 'generic', days: '' });
+    expect(parseTaoyuanDayText('星期二,五,六：17:05')).toEqual({ kind: 'explicit', days: '256' });
+    expect(parseTaoyuanDayText('星期一：18:00\n星期四：18:05')).toEqual({ kind: 'explicit', days: '14' });
+    expect(parseTaoyuanDayText('')).toEqual({ kind: 'empty', days: '' });
+
+    expect(parseRunTypeRecycling('0221222')).toBe('12456');
+    expect(parseRunTypeRecycling('0111111')).toBe('');
+    expect(parseRunTypeRecycling('0212121')).toBe('135');
+  });
+
+  test('extractTaoyuanVillage extracts village names and ignores operational notes', () => {
+    expect(extractTaoyuanVillage('泰山里')).toBe('泰山里');
+    expect(extractTaoyuanVillage('定點(沿途不清運),莊敬里')).toBe('莊敬里');
+    expect(extractTaoyuanVillage('有通知才清運')).toBe('');
+    expect(extractTaoyuanVillage('')).toBe('');
+  });
+
+  test('normalizeTaoyuanStop handles generic, split-day, recycling-only, and blank-time stops', () => {
+    const baseRoute: TaoyuanRawRoute = {
+      gid: 'lagi2-003',
+      district: '桃園區',
+      routing_id: 'lagi2-003_4_1',
+      routing_name: '中路區第一區',
+      run_type: '0221222',
+      car1: '721-S5',
+    };
+    const baseStop: TaoyuanRawStop = {
+      poi_id: 25279,
+      seq: 1,
+      poi_name: '泰成路62巷67號至37號',
+      arrive_time: '16:55',
+      show_arrive_time: '班表時間：16:55',
+      show_memo_time: '',
+      show_recycle_arrive_time: '班表時間：16:55',
+      show_recycle_memo_time: '',
+      show_memo: '泰山里',
+      lat: 24.9888,
+      lng: 121.29755,
+    };
+
+    expect(normalizeTaoyuanStop(baseRoute, baseStop)).toEqual({
+      district: '桃園區',
+      village: '泰山里',
+      routingId: 'lagi2-003_4_1',
+      route: '桃園區 中路區第一區',
+      car: '721-S5',
+      poiId: 25279,
+      seq: 1,
+      location: '泰成路62巷67號至37號',
+      arrivalTime: '1655',
+      departureTime: '1700',
+      longitude: '121.29755',
+      latitude: '24.9888',
+      garbageDays: '12456',
+      recyclingDays: '12456',
+      foodscrapsDays: '12456',
+    });
+
+    // Split days across show_arrive_time + show_memo_time
+    const split = normalizeTaoyuanStop(baseRoute, {
+      ...baseStop,
+      show_arrive_time: '星期二,五,六：17:05',
+      show_memo_time: '星期一,四：17:10',
+      show_recycle_arrive_time: '星期二,五,六：17:05',
+      show_recycle_memo_time: '',
+      arrive_time: '17:05',
+    });
+    expect(split).toMatchObject({ garbageDays: '12456', recyclingDays: '256', foodscrapsDays: '12456' });
+
+    // Dedicated recycling-only route
+    const recycleOnly = normalizeTaoyuanStop(
+      { ...baseRoute, district: '八德區', routing_id: 'lagi2-002_C_5', routing_name: 'E', run_type: '0111111' },
+      { ...baseStop, show_arrive_time: '', show_recycle_arrive_time: '星期一,四,六：07:55', show_memo: '', arrive_time: '07:55' },
+    );
+    expect(recycleOnly).toMatchObject({ route: '八德區 E', village: '', recyclingDays: '146' });
+    expect(recycleOnly?.garbageDays).toBeUndefined();
+    expect(recycleOnly?.foodscrapsDays).toBeUndefined();
+
+    // Blank time is skipped
+    expect(normalizeTaoyuanStop(baseRoute, { ...baseStop, arrive_time: '' })).toBeNull();
   });
 });
