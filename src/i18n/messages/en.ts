@@ -153,6 +153,22 @@ export const en: Messages = {
     locateFailed: "Couldn't get your location. Check that location access is allowed for this site.",
   },
 
+  bins: {
+    show: 'Show street trash bins',
+    hide: 'Hide street trash bins',
+    streetTitle: 'Street trash bin',
+    venueTitle: 'Bins at this venue',
+    venueCount: (count: number) => (count === 1 ? '1 bin' : `${count} bins`),
+    venueNote: 'Installed by the venue; the pin marks the venue, not each bin',
+    householdBan: 'No household waste. Fines up to NT$6,000.',
+    legend: 'Street bins',
+    taipeiOnly: 'Street bins are only available for Taipei so far',
+    cardTip: 'Use the bin button on the left of the map to hide or show this layer anytime',
+    hideLayer: 'Hide bins',
+    reenableHint: 'Bins hidden. Tap this button to show them again',
+    dismiss: 'Got it',
+  },
+
   starred: {
     title: 'Starred stops',
     close: 'Close starred stops',
@@ -248,6 +264,7 @@ export const en: Messages = {
     liveNote: "Other cities don't publish live truck positions; their trucks are placed on the map by the timetable, as estimates.",
     tgos: 'Ministry of the Interior TGOS: geocoding service',
     tgosNote: '(address coordinates for Taichung, Kaohsiung, Changhua and Yunlin)',
+    binSource: 'Data.Taipei: Taipei pedestrian trash bins',
     updatedAt: (date: string) => `(updated ${date})`,
     faqTitle: 'FAQ',
     faq: [

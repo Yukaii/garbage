@@ -150,6 +150,22 @@ export const ja: Messages = {
     locateFailed: '現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。',
   },
 
+  bins: {
+    show: '街頭ゴミ箱を表示',
+    hide: '街頭ゴミ箱を非表示',
+    streetTitle: '歩行者用ゴミ箱',
+    venueTitle: '施設内のゴミ箱',
+    venueCount: (count: number) => `計 ${count} か所`,
+    venueNote: '施設が設置したもので、位置は施設のおおよその位置です',
+    householdBan: '家庭ごみの投入禁止（違反者は最高 6,000 台湾ドルの罰金）',
+    legend: '街頭ゴミ箱',
+    taipeiOnly: '街頭ゴミ箱は現在、台北市のデータのみです',
+    cardTip: '地図左側のゴミ箱ボタンで、このレイヤーをいつでも非表示・再表示できます',
+    hideLayer: 'ゴミ箱を非表示',
+    reenableHint: 'ゴミ箱を非表示にしました。このボタンで再表示できます',
+    dismiss: 'OK',
+  },
+
   starred: {
     title: 'お気に入りの停留所',
     close: 'お気に入り一覧を閉じる',
@@ -245,6 +261,7 @@ export const ja: Messages = {
     liveNote: 'ほかの市・県は収集車の現在位置を公開していないため、地図上の収集車は時刻表から推定した位置です。',
     tgos: '内政部 TGOS：ジオコーディングサービス',
     tgosNote: '（台中市・高雄市・彰化県・雲林県の住所の座標変換）',
+    binSource: '台北市オープンデータ：台北市歩行者用ゴミ箱',
     updatedAt: (date: string) => `（${date} 更新）`,
     faqTitle: 'よくある質問',
     faq: [
