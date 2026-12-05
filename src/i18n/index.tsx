@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { track } from '../utils/analytics';
 import { LOCALE_HTML_LANG, localeFromNavigator, parseLocaleTag, type Locale } from './locales';
 import { en } from './messages/en';
 import { ja } from './messages/ja';
@@ -76,6 +77,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   const setLocale = (next: Locale) => {
+    if (next !== locale) {
+      track('switch_language', { from: locale, to: next });
+    }
     setLocaleState(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);

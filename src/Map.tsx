@@ -29,6 +29,7 @@ import { applyMapPalette, MAP_PALETTE } from './utils/mapPalette';
 import RouteTimeline, { isStopPassed, truckSummary } from './RouteTimeline';
 import { STATUS_COLORS, StatusLabel, StopHeadline } from './StopStatus';
 import { sharePoint, getPointIdFromUrl, clearPointFromUrl } from './utils/share';
+import { track } from './utils/analytics';
 import { setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -319,6 +320,41 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     ? t.live.liveNote(t.live.agencies[routeSource as LiveCity], liveUpdated)
     : t.live.estimateNote;
 
+  // Track once per opened route view when a truck marker (live GPS or timetable estimate) is shown
+  const lastTrackedTruckRouteRef = useRef<string | null>(null);
+  const routeFeedSettled = !routeSource || !isLiveCity(routeSource) || liveFeeds[routeSource] !== undefined;
+  const hasVisibleRouteTruck = Boolean(liveTruck || truckPosition);
+  const routeTruckSource: 'live' | 'estimate' = liveTruck ? 'live' : 'estimate';
+  useEffect(() => {
+    if (!selectedRoute) {
+      lastTrackedTruckRouteRef.current = null;
+      return;
+    }
+    if (!routeSource || !hasVisibleRouteTruck || !routeFeedSettled) return;
+    if (lastTrackedTruckRouteRef.current === selectedRoute) return;
+    lastTrackedTruckRouteRef.current = selectedRoute;
+    track('view_live_truck', { city: routeSource, truck_source: routeTruckSource });
+  }, [selectedRoute, routeSource, hasVisibleRouteTruck, routeFeedSettled, routeTruckSource]);
+
+  const hasLiveForPoint = (point: UnifiedTrashCollectionPoint): boolean => {
+    const feed = liveFeedFor(point.source);
+    if (!feed) return false;
+    const stops = routesByKey.get(`${point.source}-${point.route}`) ?? [point];
+    return findRouteTruck(stops, feed.trucks, null) !== null;
+  };
+
+  const trackSelectPoint = (point: UnifiedTrashCollectionPoint) => {
+    track('select_point', { city: point.source, has_live: hasLiveForPoint(point) });
+  };
+
+  const openRoute = (routeKey: string, entry: 'popup' | 'route_list' | 'truck_marker') => {
+    if (routeKey !== selectedRoute) {
+      const city = routesByKey.get(routeKey)?.[0]?.source;
+      track('open_route_view', { city, entry });
+    }
+    onRouteSelect?.(routeKey);
+  };
+
   // Overview: every truck out on its route now. GPS dots for cities whose feed is up, timetable
   // estimates (drawn hollow) for the rest. Tapping one opens its route.
   const vehicleRoutes = useMemo(() => routeKeysByVehicle(routesByKey), [routesByKey]);
@@ -561,6 +597,12 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   const handleShare = useCallback(async (point: UnifiedTrashCollectionPoint) => {
     const pointName = `${[point.district, point.village].filter(Boolean).join(' ')} (${point.location})`;
     const result = await sharePoint(point.id, pointName, t.share);
+    if (result.success) {
+      track('share', {
+        method: result.method === 'share' ? 'web_share' : result.method,
+        city: point.source,
+      });
+    }
     setShareToast({
       message: result.message,
       type: result.success ? 'success' : 'error',
@@ -575,7 +617,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
     // A truck opens its route (GPS trucks we can't match to a route have none)
     if (feature.layer.id === 'trucks-circle') {
-      if (feature.properties.routeKey) onRouteSelect?.(feature.properties.routeKey);
+      if (feature.properties.routeKey) openRoute(feature.properties.routeKey, 'truck_marker');
       return;
     }
 
@@ -598,6 +640,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     if (feature.layer.id === 'unclustered-point') {
       const point = filteredPoints.find((p) => p.id === feature.properties.id);
       if (point) {
+        trackSelectPoint(point);
         setPopupInfo(point);
       }
     }
@@ -884,6 +927,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                 type="button"
                 onPointerDown={(e) => {
                   e.stopPropagation();
+                  trackSelectPoint(point);
                   setPopupInfo(point);
                 }}
                 aria-label={t.stop.pinLabel(index + 1, point.village, formatTime(point.arrivalTime))}
@@ -935,6 +979,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                 onPointerDown={(e) => {
                   // Use pointerdown instead of click for better mobile response
                   e.stopPropagation();
+                  trackSelectPoint(point);
                   setPopupInfo(point);
                 }}
                 className="relative z-10 cursor-pointer rounded-md px-1.5 py-0.5 text-center text-[11px] leading-tight font-bold whitespace-nowrap text-white tabular-nums"
@@ -1035,7 +1080,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                       type="button"
                       onClick={() => {
                         setPopupInfo(null);
-                        onRouteSelect(route.key);
+                        openRoute(route.key, 'popup');
                       }}
                       className={`${rowClass} cursor-pointer bg-transparent transition-colors outline-none hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:hover:border-neutral-600 dark:hover:bg-neutral-800`}
                     >
@@ -1062,6 +1107,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                     href={googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => track('get_directions', { city: popupInfo.source })}
                     className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3 text-xs font-semibold text-white no-underline transition-colors outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white dark:focus-visible:ring-neutral-500 dark:focus-visible:ring-offset-neutral-900"
                   >
                     <Navigation className="h-3.5 w-3.5" />
@@ -1070,7 +1116,10 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                   {onToggleStar && (
                     <button
                       type="button"
-                      onClick={() => onToggleStar(popupInfo.id)}
+                      onClick={() => {
+                        track(isPointStarred ? 'unstar_stop' : 'star_stop', { city: popupInfo.source });
+                        onToggleStar(popupInfo.id);
+                      }}
                       className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
                         isPointStarred
                           ? 'border-amber-500 bg-amber-500 text-white hover:bg-amber-600'
@@ -1210,7 +1259,10 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         starredPointIds={starredPointIds}
         isDesktop={isDesktop}
         onClose={() => onRouteSelect(null)}
-        onStopClick={point => flyToPoint(point)}
+        onStopClick={point => {
+          trackSelectPoint(point);
+          flyToPoint(point);
+        }}
         onSheetHeightChange={setSheetHeight}
       />
     )}
@@ -1220,7 +1272,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       <RouteSelector
         points={points}
         selectedRoute={selectedRoute || null}
-        onRouteSelect={onRouteSelect}
+        onRouteSelect={routeKey => (routeKey ? openRoute(routeKey, 'route_list') : onRouteSelect(null))}
         darkMode={darkMode}
         viewportBounds={viewportBounds}
         mapStyleType={mapStyleType}
@@ -1283,7 +1335,10 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                   <button
                     key={point.id}
                     type="button"
-                    onClick={() => flyToPoint(point)}
+                    onClick={() => {
+                      trackSelectPoint(point);
+                      flyToPoint(point);
+                    }}
                     className={`w-full cursor-pointer rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-left transition-colors outline-none hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 ${
                       timeStatus === 'past' || timeStatus === 'off' ? 'opacity-75' : ''
                     }`}

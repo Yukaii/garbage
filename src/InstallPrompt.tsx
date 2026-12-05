@@ -7,6 +7,7 @@ import {
   markPWAInstalled,
 } from './utils/platform';
 import { useI18n } from './i18n';
+import { track } from './utils/analytics';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -19,6 +20,16 @@ export function InstallPrompt() {
   const [isInstalling, setIsInstalling] = useState(false);
   const [platform] = useState(() => getPlatformInfo());
   const { t } = useI18n();
+
+  useEffect(() => {
+    if (platform.isStandalone) return;
+    const onAppInstalled = () => {
+      markPWAInstalled();
+      track('pwa_installed');
+    };
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => window.removeEventListener('appinstalled', onAppInstalled);
+  }, [platform]);
 
   useEffect(() => {
     // Don't show if already installed or user dismissed recently
@@ -41,6 +52,7 @@ export function InstallPrompt() {
       // doesn't interrupt initial loading or override Largest Contentful Paint on Android.
       showTimer = setTimeout(() => {
         setShowPrompt(true);
+        track('pwa_install_prompt', { outcome: 'shown' });
       }, 2000);
     };
 
@@ -102,6 +114,7 @@ export function InstallPrompt() {
 
       // Wait for the user to respond to the prompt
       const { outcome } = await deferredPrompt.userChoice;
+      track('pwa_install_prompt', { outcome });
 
       if (outcome === 'accepted') {
         console.log('User accepted the install prompt');
@@ -123,6 +136,7 @@ export function InstallPrompt() {
   const handleDismiss = () => {
     setShowPrompt(false);
     markInstallPromptDismissed();
+    track('pwa_install_prompt', { outcome: 'banner_dismissed' });
   };
 
   // Don't render if conditions aren't met
