@@ -1,0 +1,180 @@
+name: Performance
+
+# Tracks mobile Lighthouse Web Vitals (FCP, LCP, CLS, TBT) and initial bundle sizes
+# on every web PR and push to main, plus a weekly scheduled check (including live
+# 28-day CrUX field metrics when available). Snapshots are appended to
+# `perf/history.json` on the `data` branch to chart trends over time.
+
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - 'src/**'
+      - 'welcome/**'
+      - 'scripts/perf/**'
+      - '.github/workflows/perf.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - 'src/**'
+      - 'welcome/**'
+      - 'scripts/perf/**'
+      - '.github/workflows/perf.yml'
+  schedule:
+    # Mondays 03:00 UTC (11:00 Taipei), after update-data.yml, to keep field CrUX history ticking.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  measure:
+    name: Measure mobile performance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      has_history: ${{ steps.check.outputs.has_history }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+
+      - run: bun install --frozen-lockfile
+
+      - name: Fetch initial city data and perf history from data branch
+        run: |
+          git fetch --depth=1 origin data:refs/remotes/origin/data
+          git show origin/data:trash-collection-points.json > public/trash-collection-points.json
+          if git cat-file -e origin/data:meta.json 2>/dev/null; then
+            git show origin/data:meta.json > public/data-meta.json
+          fi
+          if git cat-file -e origin/data:perf/history.json 2>/dev/null; then
+            git show origin/data:perf/history.json > prev-history.json
+          else
+            echo '[]' > prev-history.json
+          fi
+
+      - name: Build app
+        run: bunx vite build
+
+      - name: Run bundle and Lighthouse mobile checks
+        id: perf
+        continue-on-error: true
+        env:
+          PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
+        run: >-
+          bun scripts/perf/measure.ts
+          --out perf-out
+          --history prev-history.json
+          --runs 3
+          ${{ github.event_name != 'pull_request' && '--crux' || '' }}
+
+      - name: Write job summary
+        if: always()
+        run: |
+          if [ -f perf-out/summary.md ]; then
+            cat perf-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check history artifact availability
+        id: check
+        if: always()
+        run: |
+          if [ -f perf-out/history.json ]; then
+            echo "has_history=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_history=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload Lighthouse and snapshot artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: perf-report
+          path: perf-out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Comment report on PR
+        if: >-
+          always() &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          hashFiles('perf-out/summary.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --paginate \
+            --jq '.[] | select(.body | contains("<!-- perf-ci-report -->")) | .id' | head -n 1)
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" \
+              -F body=@perf-out/summary.md > /dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+              -F body=@perf-out/summary.md > /dev/null
+          fi
+
+      - name: Enforce performance budgets
+        if: steps.perf.outcome == 'failure'
+        run: |
+          echo "One or more performance budgets failed. See the job summary above."
+          exit 1
+
+  record:
+    name: Record history to data branch
+    needs: [measure]
+    if: >-
+      always() &&
+      needs.measure.outputs.has_history == 'true' &&
+      (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: data-branch-perf
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: data
+          fetch-depth: 1
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: perf-report
+          path: incoming
+
+      - name: Commit perf/history.json to data branch
+        run: |
+          mkdir -p perf
+          cp incoming/history.json perf/history.json
+          git add perf/history.json
+          if git diff --cached --quiet; then
+            echo "No history changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Perf snapshot $(date -u +%Y-%m-%d) (${GITHUB_SHA:0:7})"
+          # Retry once in case update-data.yml pushed to data concurrently
+          git push origin HEAD:data || (git pull --rebase origin data && git push origin HEAD:data)
