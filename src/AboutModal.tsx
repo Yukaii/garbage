@@ -29,6 +29,7 @@ function UpdatedAt({ meta, city }: { meta?: DataMeta | null; city: City }) {
 const SOURCE_LINKS: { city: City; href: string }[] = [
   { city: 'taipei', href: 'https://data.taipei/' },
   { city: 'new-taipei', href: 'https://data.ntpc.gov.tw/' },
+  { city: 'taoyuan', href: 'https://route.tyoem.gov.tw/' },
   { city: 'taichung', href: 'https://data.gov.tw/dataset/84004' },
   { city: 'kaohsiung', href: 'https://data.kcg.gov.tw/' },
   { city: 'changhua', href: 'https://hwms.moenv.gov.tw/dispPageBox/route/routeCP.aspx?ddsPageID=ROUTE' },

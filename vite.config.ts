@@ -90,7 +90,7 @@ export default defineConfig({
         orientation: 'portrait-primary',
         background_color: '#0f172a',
         theme_color: '#111827',
-        description: '即時查詢台北、新北、台中、高雄、彰化、雲林垃圾車與資源回收車的停靠地點、清運路線與到達時間，支援常用站點收藏與離線瀏覽。',
+        description: '即時查詢台北、新北、桃園、台中、高雄、彰化、雲林垃圾車與資源回收車的停靠地點、清運路線與到達時間，支援常用站點收藏與離線瀏覽。',
         icons: [
           {
             src: '/icons/icon-192.png',
@@ -117,7 +117,7 @@ export default defineConfig({
         // navigations after the PWA takes control, rather than receiving the map shell.
         navigateFallbackDenylist: [
           /^\/welcome(?:\/|$)/,
-          /^\/(?:taipei|new-taipei|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
+          /^\/(?:taipei|new-taipei|taoyuan|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
         ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         globIgnores: ['**/logo.png', '**/logo-160.svg'],

@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { NewTaipeiAdapter } from '../../src/cities/adapters/NewTaipeiAdapter';
+import { TaoyuanAdapter } from '../../src/cities/adapters/TaoyuanAdapter';
 import { TaichungAdapter } from '../../src/cities/adapters/TaichungAdapter';
 import { ChanghuaAdapter } from '../../src/cities/adapters/ChanghuaAdapter';
 import { YunlinAdapter } from '../../src/cities/adapters/YunlinAdapter';
 import { cityRegistry } from '../../src/cities/cityRegistry';
 import { taipeiIsoWeekday } from '../../src/utils/taipeiTime';
 import { cityOfPointId } from './data';
-import type { HwmsTrashCollectionPoint, NewTaipeiTrashCollectionPoint, TaichungTrashCollectionPoint } from '../../src/types';
+import type { HwmsTrashCollectionPoint, NewTaipeiTrashCollectionPoint, TaichungTrashCollectionPoint, TaoyuanTrashCollectionPoint } from '../../src/types';
 
 const ntpc = (over: Record<string, string>) =>
   ({
@@ -105,5 +106,54 @@ describe('ChanghuaAdapter and YunlinAdapter', () => {
     expect(ylPoint.city).toBe('雲林縣');
     expect(ylPoint.schedule).toEqual({ garbage: [1, 4] });
     expect(cityOfPointId(ylPoint.id)).toBe('yunlin');
+  });
+});
+
+describe('TaoyuanAdapter', () => {
+  const taoyuan = new TaoyuanAdapter();
+
+  const tyPoint = (over: Partial<TaoyuanTrashCollectionPoint> = {}): TaoyuanTrashCollectionPoint => ({
+    district: '桃園區',
+    village: '泰山里',
+    routingId: 'lagi2-003_4_1',
+    route: '桃園區 中路區第一區',
+    car: '721-S5',
+    poiId: 25279,
+    seq: 1,
+    location: '泰成路62巷67號至37號',
+    arrivalTime: '1655',
+    departureTime: '1700',
+    longitude: '121.29755',
+    latitude: '24.9888',
+    garbageDays: '12456',
+    recyclingDays: '12456',
+    foodscrapsDays: '12456',
+    ...over,
+  });
+
+  test('registers Taoyuan in cityRegistry, maps fields and schedules, and resolves point IDs', () => {
+    expect(cityRegistry.getCityIds()).toContain('taoyuan');
+
+    const mapped = taoyuan.mapToUnified(tyPoint());
+    expect(mapped).toMatchObject({
+      source: 'taoyuan',
+      city: '桃園市',
+      district: '桃園區',
+      village: '泰山里',
+      route: '桃園區 中路區第一區',
+      carSeq: '桃園區 中路區第一區',
+      sequence: 1,
+      arrivalTime: '1655',
+      departureTime: '1700',
+      longitude: '121.29755',
+      latitude: '24.9888',
+      schedule: { garbage: [1, 2, 4, 5, 6], recycling: [1, 2, 4, 5, 6], foodscraps: [1, 2, 4, 5, 6] },
+    });
+    expect(cityOfPointId(mapped.id)).toBe('taoyuan');
+
+    const recycleOnly = taoyuan.mapToUnified(
+      tyPoint({ district: '八德區', village: '', route: '八德區 E', garbageDays: undefined, recyclingDays: '146', foodscrapsDays: undefined }),
+    );
+    expect(recycleOnly.schedule).toEqual({ recycling: [1, 4, 6] });
   });
 });

@@ -86,7 +86,17 @@ test('fetchMultipleCities keeps the cities that loaded', async () => {
   }
 });
 
-test('viewport and share helpers include changhua and yunlin', () => {
+test('viewport and share helpers include taoyuan, changhua and yunlin', () => {
+  // Taoyuan center (桃園區 / 中壢區)
+  expect(getCitiesInViewport({ north: 25.02, south: 24.94, east: 121.34, west: 121.2 }, 12)).toContain('taoyuan');
+  // Multi-city viewport straddling New Taipei (林口) and Taoyuan (龜山)
+  const borderCities = getCitiesInViewport({ north: 25.08, south: 25.02, east: 121.42, west: 121.32 }, 12);
+  expect(borderCities).toContain('taoyuan');
+  expect(borderCities).toContain('new-taipei');
+  // MIN_DATA_LOAD_ZOOM restriction still blocks loading below zoom 10
+  expect(getCitiesInViewport({ north: 25.02, south: 24.94, east: 121.34, west: 121.2 }, 9)).toEqual([]);
+  expect(getCityFromPointId('taoyuan-abc123')).toBe('taoyuan');
+
   expect(getCitiesInViewport({ north: 24.12, south: 24.02, east: 120.6, west: 120.48 }, 12)).toContain('changhua');
   expect(getCitiesInViewport({ north: 23.75, south: 23.65, east: 120.58, west: 120.45 }, 12)).toContain('yunlin');
   expect(getCitiesInViewport({ north: 24.12, south: 24.02, east: 120.6, west: 120.48 }, 8)).toEqual([]);

@@ -5,6 +5,7 @@ export const ja: Messages = {
   cities: {
     taipei: '台北市',
     'new-taipei': '新北市',
+    taoyuan: '桃園市',
     taichung: '台中市',
     kaohsiung: '高雄市',
     changhua: '彰化県',
@@ -231,6 +232,7 @@ export const ja: Messages = {
     sources: {
       taipei: '台北市政府オープンデータ：ゴミ収集車の収集地点',
       'new-taipei': '新北市政府オープンデータ：ゴミ収集車・資源回収車のルート',
+      taoyuan: '桃園市政府環境管理処：ゴミ収集ルート・時刻表システム',
       taichung: '台中市政府オープンデータ：定時定点のゴミ回収地点',
       kaohsiung: '高雄市政府オープンデータ：ゴミ収集車のルートと停留所',
       changhua: '環境部環境管理署 全国ゴミ収集車ルート検索：彰化県',

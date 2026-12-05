@@ -88,6 +88,25 @@ export interface TaichungTrashCollectionPoint {
   recyclingDays?: string;
 }
 
+// Taoyuan City data structure (route.tyoem.gov.tw)
+export interface TaoyuanTrashCollectionPoint {
+  district: string; // District (行政區, e.g., "桃園區")
+  village: string; // Village (里別, e.g., "泰山里", may be empty)
+  routingId: string; // Upstream route ID (e.g., "lagi2-003_4_1")
+  route: string; // Route name (disambiguated with district when generic)
+  car?: string; // Garbage truck licence plate (e.g., "721-S5")
+  poiId: number; // Upstream stop ID
+  seq: number; // Stop order in route (順序)
+  location: string; // Stop name / address
+  arrivalTime: string; // HHMM
+  departureTime: string; // HHMM
+  longitude: string; // WGS84
+  latitude: string; // WGS84
+  garbageDays?: string; // Compact ISO weekdays, e.g. "12456"
+  recyclingDays?: string; // Compact ISO weekdays, e.g. "12456"
+  foodscrapsDays?: string; // Compact ISO weekdays, e.g. "12456"
+}
+
 // HWMS (hwms.moenv.gov.tw) data structure used by Changhua & Yunlin
 export interface HwmsTrashCollectionPoint {
   district: string; // Township/city (鄉鎮市區)
@@ -112,7 +131,7 @@ export type CollectionSchedule = Partial<Record<CollectionType, number[]>>;
 // Unified data structure for the app
 export interface UnifiedTrashCollectionPoint {
   id: string;
-  city: string; // City name (台北市/新北市/台中市/高雄市/彰化縣/雲林縣)
+  city: string; // City name (台北市/新北市/桃園市/台中市/高雄市/彰化縣/雲林縣)
   district: string; // District/鄉鎮市區
   village: string; // Village/里 (may be empty for real-time data)
   location: string; // Location name
@@ -128,11 +147,11 @@ export interface UnifiedTrashCollectionPoint {
   departureTime: string; // Format: HHMM for internal use
   longitude: string;
   latitude: string;
-  source: 'taipei' | 'new-taipei' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
-  /** Stop order within the route when the source publishes one (New Taipei's `rank`, HWMS `seq`). */
+  source: 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
+  /** Stop order within the route when the source publishes one (New Taipei's `rank`, Taoyuan/HWMS `seq`). */
   sequence?: number;
   /**
-   * Weekly schedule: per stop for New Taipei, Taichung (all-days mode only), Changhua, and Yunlin;
+   * Weekly schedule: per stop for New Taipei, Taoyuan, Taichung (all-days mode only), Changhua, and Yunlin;
    * citywide Wed/Sun-off rule for Taipei and Kaohsiung. Absent from Taichung's today-only map data.
    */
   schedule?: CollectionSchedule;
@@ -150,7 +169,7 @@ export interface RouteInfo {
   district: string; // District
   pointCount: number; // Number of stops
   points: UnifiedTrashCollectionPoint[]; // Ordered stops
-  source: 'taipei' | 'new-taipei' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
+  source: 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
 }
 
 // Valhalla route geometry (from data branch routes/)
