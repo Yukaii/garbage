@@ -150,6 +150,18 @@ export const ko: Messages = {
     locateFailed: '현재 위치를 가져올 수 없어요. 브라우저의 위치 권한을 확인해 주세요.',
   },
 
+  bins: {
+    show: '길거리 쓰레기통 표시',
+    hide: '길거리 쓰레기통 숨기기',
+    streetTitle: '보행자 전용 쓰레기통',
+    venueTitle: '시설 내 쓰레기통',
+    venueCount: (count: number) => `총 ${count}곳`,
+    venueNote: '시설에서 설치한 것으로, 위치는 시설의 대략적인 위치입니다',
+    householdBan: '가정용 쓰레기 투기 금지 (위반 시 최대 NT$6,000 벌금)',
+    legend: '길거리 쓰레기통',
+    taipeiOnly: '길거리 쓰레기통은 현재 타이베이시 데이터만 있습니다',
+  },
+
   starred: {
     title: '즐겨찾기 정류장',
     close: '즐겨찾기 목록 닫기',
@@ -245,6 +257,7 @@ export const ko: Messages = {
     liveNote: '다른 시·현은 쓰레기차 실시간 위치를 공개하지 않아, 지도의 쓰레기차는 시간표로 추정한 위치예요.',
     tgos: '내정부 TGOS: 지오코딩 서비스',
     tgosNote: '(타이중시, 가오슝시, 장화현, 윈린현 주소 좌표 변환)',
+    binSource: '타이베이시 오픈데이터: 타이베이시 보행자 전용 쓰레기통',
     updatedAt: (date: string) => `(${date} 업데이트)`,
     faqTitle: '자주 묻는 질문',
     faq: [

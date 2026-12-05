@@ -63,6 +63,7 @@ const previousCount = previous ? source.countPrevious(previous) : undefined;
 const problems = validateRecords({
   records: result.records,
   minRecords: source.minRecords,
+  checkTimes: source.hasTimes !== false,
   previousCount: values['allow-shrink'] ? undefined : previousCount,
 });
 

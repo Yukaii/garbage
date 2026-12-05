@@ -84,6 +84,15 @@ else
   echo "📍 Yunlin County... (not yet on data branch, skipping)"
 fi
 
+# Taipei street trash bins, a separate map layer (optional until the first refresh publishes it)
+if git cat-file -e data:taipei-street-bins.json 2>/dev/null; then
+  echo "🗑️  Taipei street bins..."
+  git show data:taipei-street-bins.json > public/taipei-street-bins.json
+  echo "   ✓ $(jq 'length' public/taipei-street-bins.json) bins and venues"
+else
+  echo "🗑️  Taipei street bins... (not yet on data branch, skipping)"
+fi
+
 # Route geometries (Valhalla, rebuilt weekly on the data branch), minified for the site
 echo "🛣️  Routes..."
 ROUTES_TMP=$(mktemp -d)

@@ -9,6 +9,8 @@ export interface ValidationInput {
   previousCount?: number;
   /** Fraction of the previous count a refresh may lose before it is rejected. */
   maxShrink?: number;
+  /** Check that records carry an HHMM time (false for datasets without times). */
+  checkTimes?: boolean;
 }
 
 /**
@@ -16,7 +18,7 @@ export interface ValidationInput {
  * a truncated download, or a schema change all show up as one of these.
  * Returns a list of problems; empty means OK.
  */
-export function validateRecords({ records, minRecords, previousCount, maxShrink = 0.2 }: ValidationInput): string[] {
+export function validateRecords({ records, minRecords, previousCount, maxShrink = 0.2, checkTimes = true }: ValidationInput): string[] {
   const problems: string[] = [];
   const n = records.length;
 
@@ -33,7 +35,7 @@ export function validateRecords({ records, minRecords, previousCount, maxShrink 
   ).length;
   if (share(badCoords) > 0.02) problems.push(`${badCoords} records have missing or out-of-Taiwan coordinates`);
 
-  const badTimes = records.filter(r => !/^([01]?\d|2[0-4])[0-5]\d$/.test(r.time)).length;
+  const badTimes = checkTimes ? records.filter(r => !/^([01]?\d|2[0-4])[0-5]\d$/.test(r.time)).length : 0;
   if (share(badTimes) > 0.02) problems.push(`${badTimes} records have no valid HHMM time`);
 
   const noName = records.filter(r => !r.name.trim()).length;

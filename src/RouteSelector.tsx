@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { City } from './cities/cityRegistry';
 import { useStopText } from './i18n/stopTranslations';
-import { Route, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Eye, EyeOff, Layers, Locate } from 'lucide-react';
+import { Route, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Eye, EyeOff, Layers, Locate, Trash2 } from 'lucide-react';
 import type { UnifiedTrashCollectionPoint } from './types';
 import { groupPointsIntoRoutes } from './api';
 import { useI18n } from './i18n';
@@ -19,6 +19,9 @@ interface RouteSelectorProps {
   } | null;
   mapStyleType?: 'street' | 'satellite';
   onMapStyleToggle?: () => void;
+  /** Street trash bin layer (Taipei) */
+  streetBinsShown?: boolean;
+  onStreetBinsToggle?: () => void;
   onLocateClick?: () => void;
   isLocating?: boolean;
 }
@@ -30,6 +33,8 @@ export default function RouteSelector({
   viewportBounds,
   mapStyleType,
   onMapStyleToggle,
+  streetBinsShown = false,
+  onStreetBinsToggle,
   onLocateClick,
   isLocating = false,
 }: RouteSelectorProps) {
@@ -55,6 +60,24 @@ export default function RouteSelector({
           aria-label={mapStyleType === 'street' ? t.routes.toSatellite : t.routes.toStreet}
         >
           <Layers className="h-4 w-4" />
+        </button>
+      )}
+
+      {/* Street bins layer toggle: violet while the layer is on */}
+      {onStreetBinsToggle && (
+        <button
+          type="button"
+          onClick={onStreetBinsToggle}
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border shadow-md backdrop-blur-md transition-colors ${
+            streetBinsShown
+              ? 'border-violet-600 bg-violet-600 text-white hover:bg-violet-700 dark:border-violet-500 dark:bg-violet-600'
+              : 'border-neutral-200 bg-white/95 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-800'
+          } ${className}`}
+          title={streetBinsShown ? t.bins.hide : t.bins.show}
+          aria-label={t.bins.show}
+          aria-pressed={streetBinsShown}
+        >
+          <Trash2 className="h-4 w-4" />
         </button>
       )}
 
