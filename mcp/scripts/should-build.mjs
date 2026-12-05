@@ -5,7 +5,7 @@
 // changed since the last deployed commit come from GitHub's compare API (public repo).
 // Keep RELEVANT in sync with what the server imports from src/ (see AGENTS.md).
 
-const RELEVANT = ['mcp/', 'src/cities/', 'src/types.ts', 'src/utils/taipeiTime.ts', 'src/live/', '.vercelignore'];
+const RELEVANT = ['mcp/', 'src/cities/', 'src/types.ts', 'src/utils/taipeiTime.ts', 'src/utils/streetBins.ts', 'src/live/', '.vercelignore'];
 
 const BUILD = 1;
 const SKIP = 0;

@@ -1,9 +1,10 @@
-import type { FeatureCollection, Point } from 'geojson';
-
 /**
  * Taipei's pedestrian trash bins, a map layer separate from collection points.
  * Published to /taipei-street-bins.json by scripts/data (see scripts/data/streetBins.ts for the
  * row shape: upstream CSV columns plus `kind`).
+ *
+ * Also imported by the MCP server (mcp/src/bins.ts), so it has no dependencies: keep it that way
+ * (or add them to mcp/), and keep it in the MCP's RELEVANT list and .vercelignore allowlist.
  */
 
 export type StreetBinKind = 'street' | 'venue';
@@ -55,7 +56,17 @@ export function parseStreetBins(rows: StreetBinRow[]): StreetBin[] {
   return bins;
 }
 
-export function streetBinsGeoJson(bins: StreetBin[]): FeatureCollection<Point> {
+/** GeoJSON points (typed locally: the MCP server shares this file and has no geojson types). */
+export interface StreetBinFeatureCollection {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    geometry: { type: 'Point'; coordinates: [number, number] };
+    properties: { id: number; kind: StreetBinKind; count: number | '' };
+  }>;
+}
+
+export function streetBinsGeoJson(bins: StreetBin[]): StreetBinFeatureCollection {
   return {
     type: 'FeatureCollection',
     features: bins.map(bin => ({
