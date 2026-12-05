@@ -80,7 +80,6 @@ export default defineConfig({
     welcomeLocaleDevRewrite(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
         name: '垃圾車地圖',
         short_name: '垃圾車地圖',
@@ -121,6 +120,7 @@ export default defineConfig({
           /^\/(?:taipei|new-taipei|taichung|kaohsiung|changhua|yunlin)(?:\/|$)/,
         ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globIgnores: ['**/logo.png', '**/logo-160.svg'],
         // Legacy /welcome/?lang=xx links should still hit the precached /welcome/ page offline
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^lang$/],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB

@@ -1,6 +1,5 @@
-import { useEffect, useState, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useState, useMemo } from 'react';
 import { MessageSquarePlus, RotateCw } from 'lucide-react';
-import TrashMap from './Map';
 import type { TimeFilterMode } from './TimeFilter';
 import {
   fetchMultipleCities,
@@ -16,7 +15,6 @@ import { cityRegistry } from './cities/cityRegistry';
 import { searchableStopText, useStopText } from './i18n/stopTranslations';
 import type { UnifiedTrashCollectionPoint } from './types';
 import './App.css';
-import AboutModal from './AboutModal';
 import AdSense from './AdSense';
 import { updateThemeColor, initializeThemeColor } from './utils/themeColor';
 import { useFavorites } from './hooks/useFavorites';
@@ -24,8 +22,13 @@ import { useDataMeta, oldestUpdate } from './hooks/useDataMeta';
 import { getPointIdFromUrl, getCityFromPointId } from './utils/share';
 import { Navbar } from './Navbar';
 import { FilterBar } from './FilterBar';
-import { Menu } from './Menu';
 import { formatList, useI18n } from './i18n';
+
+// Split MapLibre (~1 MB + CSS) and on-demand dialogs out of the initial bundle so the
+// app shell paints and becomes interactive without waiting for the map engine to parse.
+const TrashMap = lazy(() => import('./Map'));
+const AboutModal = lazy(() => import('./AboutModal'));
+const Menu = lazy(() => import('./Menu').then(module => ({ default: module.Menu })));
 
 function App() {
   const { t, locale } = useI18n();
@@ -85,8 +88,9 @@ function App() {
   };
   const [debugTime, setDebugTime] = useState<string>('');
 
-  // Initial loading state: both data and map must be loaded for first time
-  const initialLoading = !initialLoadComplete || !mapLoaded;
+  // Initial loading overlay covers the map only until MapLibre is ready; city data
+  // fetches in parallel and uses the subtle top-right pill if it finishes after the basemap.
+  const initialLoading = !mapLoaded && !error;
   // Data updating state: show subtle indicator instead of blocking UI
   const isUpdatingData = !dataLoaded;
 
@@ -245,6 +249,7 @@ function App() {
 
   const handleMapLoaded = () => {
     setMapLoaded(true);
+    window.dispatchEvent(new Event('app:map-ready'));
   };
 
   return (
@@ -267,20 +272,24 @@ function App() {
         onToggleStarredList={() => setIsStarredListOpen(!isStarredListOpen)}
         starredCount={starredCount}
       />
-      <Menu
-        isOpen={isMenuOpen}
-        onClose={() => setIsMenuOpen(false)}
-        darkMode={darkMode}
-        onToggleDarkMode={() => setDarkMode(!darkMode)}
-        onAboutClick={() => {
-          setScrollToSupport(false);
-          setIsAboutOpen(true);
-        }}
-        onSupportClick={() => {
-          setScrollToSupport(true);
-          setIsAboutOpen(true);
-        }}
-      />
+      {isMenuOpen && (
+        <Suspense fallback={null}>
+          <Menu
+            isOpen={isMenuOpen}
+            onClose={() => setIsMenuOpen(false)}
+            darkMode={darkMode}
+            onToggleDarkMode={() => setDarkMode(!darkMode)}
+            onAboutClick={() => {
+              setScrollToSupport(false);
+              setIsAboutOpen(true);
+            }}
+            onSupportClick={() => {
+              setScrollToSupport(true);
+              setIsAboutOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
 
       <main id="main-content" className="flex min-h-0 flex-1 flex-col" style={{ paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
         <section className="relative min-h-[320px] flex-1 overflow-hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -304,23 +313,25 @@ function App() {
               </button>
             </div>
           )}
-          {/* Show map after initial load, even during data updates */}
-          {initialLoadComplete && !error && (
+          {/* Mount the map immediately so MapLibre and tiles load in parallel with city JSON */}
+          {!error && (
             <>
-              <TrashMap
-                points={selectedRoute ? points : filteredPoints}
-                darkMode={darkMode}
-                onMapLoaded={handleMapLoaded}
-                selectedRoute={selectedRoute}
-                onRouteSelect={setSelectedRoute}
-                onViewportChange={handleViewportChange}
-                clock={clock}
-                starredPointIds={starredPointIds}
-                onToggleStar={toggleStar}
-                isStarredListOpen={isStarredListOpen}
-                onCloseStarredList={() => setIsStarredListOpen(false)}
-                allPoints={points}
-              />
+              <Suspense fallback={null}>
+                <TrashMap
+                  points={selectedRoute ? points : filteredPoints}
+                  darkMode={darkMode}
+                  onMapLoaded={handleMapLoaded}
+                  selectedRoute={selectedRoute}
+                  onRouteSelect={setSelectedRoute}
+                  onViewportChange={handleViewportChange}
+                  clock={clock}
+                  starredPointIds={starredPointIds}
+                  onToggleStar={toggleStar}
+                  isStarredListOpen={isStarredListOpen}
+                  onCloseStarredList={() => setIsStarredListOpen(false)}
+                  allPoints={points}
+                />
+              </Suspense>
               {/* Subtle loading indicator for data updates */}
               {failedCities.length > 0 && dataLoaded && (
                 <div role="alert" className="absolute top-3 left-3 right-3 z-20 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm text-red-800 shadow-lg backdrop-blur-md dark:border-red-900/80 dark:bg-red-950/90 dark:text-red-200">
@@ -337,7 +348,7 @@ function App() {
                   </button>
                 </div>
               )}
-              {isUpdatingData && (
+              {isUpdatingData && mapLoaded && (
                 <div className="absolute top-3 right-14 z-20 flex h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-white/95 px-3 shadow-md backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-900/95">
                   <div className="h-3.5 w-3.5 rounded-full border-2 border-neutral-200 border-t-sky-600 spinner dark:border-neutral-700 dark:border-t-sky-400" />
                   <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">{t.app.loadingCities}</span>
@@ -447,20 +458,24 @@ function App() {
         </div>
       </footer>
 
-      <AboutModal
-        open={isAboutOpen}
-        onClose={() => {
-          setIsAboutOpen(false);
-          setScrollToSupport(false);
-        }}
-        totalPoints={points.length}
-        activeCount={activeCount}
-        upcomingCount={upcomingCount}
-        debugTime={debugTime}
-        onDebugTimeChange={setDebugTime}
-        scrollToSupport={scrollToSupport}
-        dataMeta={dataMeta}
-      />
+      {isAboutOpen && (
+        <Suspense fallback={null}>
+          <AboutModal
+            open={isAboutOpen}
+            onClose={() => {
+              setIsAboutOpen(false);
+              setScrollToSupport(false);
+            }}
+            totalPoints={points.length}
+            activeCount={activeCount}
+            upcomingCount={upcomingCount}
+            debugTime={debugTime}
+            onDebugTimeChange={setDebugTime}
+            scrollToSupport={scrollToSupport}
+            dataMeta={dataMeta}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

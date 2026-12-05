@@ -3,14 +3,15 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useI18n } from './i18n'
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
-const OFFLINE_READY_TOAST_MS = 4000
 
 export function ReloadPrompt() {
   // Stays true after the prompt is dismissed: the waiting worker still needs applying.
   const [updateWaiting, setUpdateWaiting] = useState(false)
+  // Wait for the user's first interaction before surfacing an update toast so it
+  // neither interrupts initial map loading nor overrides Largest Contentful Paint.
+  const [hasInteracted, setHasInteracted] = useState(false)
   const { t } = useI18n()
   const {
-    offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
@@ -48,12 +49,16 @@ export function ReloadPrompt() {
     },
   })
 
-  // "Ready for offline" is informational: don't leave it on screen.
   useEffect(() => {
-    if (!offlineReady) return
-    const timer = setTimeout(() => setOfflineReady(false), OFFLINE_READY_TOAST_MS)
-    return () => clearTimeout(timer)
-  }, [offlineReady, setOfflineReady])
+    if (!needRefresh || hasInteracted) return
+    const markInteracted = () => setHasInteracted(true)
+    window.addEventListener('pointerdown', markInteracted, { once: true, passive: true })
+    window.addEventListener('keydown', markInteracted, { once: true, passive: true })
+    return () => {
+      window.removeEventListener('pointerdown', markInteracted)
+      window.removeEventListener('keydown', markInteracted)
+    }
+  }, [needRefresh, hasInteracted])
 
   // A dismissed prompt must not pin users to an old version forever: apply the
   // waiting update the next time the app is backgrounded, when a reload is invisible.
@@ -67,7 +72,6 @@ export function ReloadPrompt() {
   }, [updateWaiting, updateServiceWorker])
 
   const close = () => {
-    setOfflineReady(false)
     setNeedRefresh(false)
   }
 
@@ -75,7 +79,7 @@ export function ReloadPrompt() {
     updateServiceWorker(true)
   }
 
-  if (!offlineReady && !needRefresh) {
+  if (!needRefresh || !hasInteracted) {
     return null
   }
 
@@ -85,22 +89,16 @@ export function ReloadPrompt() {
       style={{ marginBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
     >
       <div className="mb-3 text-sm font-medium text-neutral-900 dark:text-neutral-100">
-        {offlineReady ? (
-          <span>{t.reload.offlineReady}</span>
-        ) : (
-          <span>{t.reload.updateAvailable}</span>
-        )}
+        <span>{t.reload.updateAvailable}</span>
       </div>
       <div className="flex gap-2">
-        {needRefresh && (
-          <button
-            type="button"
-            onClick={handleUpdate}
-            className="h-9 flex-1 rounded-lg border border-neutral-900 bg-neutral-900 px-4 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
-          >
-            {t.reload.updateNow}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleUpdate}
+          className="h-9 flex-1 rounded-lg border border-neutral-900 bg-neutral-900 px-4 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+        >
+          {t.reload.updateNow}
+        </button>
         <button
           type="button"
           onClick={close}

@@ -29,17 +29,52 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="垃圾車地圖 · Taiwan Garbage Truck Map" />
     <meta name="twitter:description" content="查詢台北、新北、台中、高雄、彰化、雲林的垃圾車與資源回收車停靠點、到達時間與清運路線，出門在外也能快速找到最近的垃圾車。" />
+    <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />
+    <link rel="preconnect" href="https://tiles.basemaps.cartocdn.com" crossorigin />
     <title>垃圾車地圖 · 台北、新北、台中、高雄、彰化、雲林垃圾車時刻與路線查詢</title>
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=%%VITE_GA_ID%%"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', '%%VITE_GA_ID%%');
+      (function () {
+        try {
+          var d = localStorage.getItem('darkMode');
+          if (d === 'true' || (d === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
     </script>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=%%VITE_ADSENSE_CLIENT_ID%%"
-     crossorigin="anonymous"></script>
+    <script>
+      (function () {
+        var gaId = '%%VITE_GA_ID%%';
+        var adClient = '%%VITE_ADSENSE_CLIENT_ID%%';
+        if (gaId) {
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () { window.dataLayer.push(arguments); };
+          window.gtag('js', new Date());
+          window.gtag('config', gaId);
+        }
+        function loadThirdParty() {
+          if (gaId) {
+            var g = document.createElement('script');
+            g.async = true;
+            g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId);
+            document.head.appendChild(g);
+          }
+          if (adClient) {
+            var a = document.createElement('script');
+            a.async = true;
+            a.crossOrigin = 'anonymous';
+            a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(adClient);
+            document.head.appendChild(a);
+          }
+        }
+        if (gaId || adClient) {
+          window.addEventListener('load', function () {
+            if ('requestIdleCallback' in window) window.requestIdleCallback(loadThirdParty, { timeout: 1500 });
+            else setTimeout(loadThirdParty, 500);
+          }, { once: true });
+        }
+      })();
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -89,7 +124,65 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="flex min-h-screen w-full flex-col bg-white dark:bg-neutral-950">
+        <header class="sticky top-0 z-50 border-b border-neutral-200/80 bg-white/95 dark:border-neutral-800/80 dark:bg-neutral-950/90" style="padding-top: max(0.25rem, env(safe-area-inset-top)); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);">
+          <div class="flex h-14 items-center justify-between gap-3 px-4 md:px-6">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-block h-[26px] w-[26px] shrink-0 rounded-md bg-neutral-100 dark:bg-neutral-900" aria-hidden="true"></span>
+              <h1 id="shell-title" class="text-[15px] leading-[1.15] font-bold tracking-tight text-neutral-900 dark:text-neutral-100 sm:text-lg sm:leading-normal">垃圾車地圖</h1>
+            </div>
+          </div>
+        </header>
+        <div class="w-full border-b border-neutral-200/80 bg-white/95 dark:border-neutral-800/80 dark:bg-neutral-950/90" style="padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);">
+          <div class="flex items-center gap-2 px-4 py-2 md:px-6">
+            <span class="h-8 w-12 rounded-lg bg-neutral-900 dark:bg-neutral-100" aria-hidden="true"></span>
+            <span class="h-8 w-12 rounded-lg border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900" aria-hidden="true"></span>
+            <span class="h-8 w-20 rounded-lg border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900" aria-hidden="true"></span>
+          </div>
+        </div>
+        <main id="main-content" class="flex min-h-0 flex-1 flex-col">
+          <section class="relative flex min-h-[320px] flex-1 flex-col items-center justify-center overflow-hidden bg-white dark:bg-neutral-950">
+            <div class="h-10 w-10 rounded-full border-3 border-neutral-200 border-t-neutral-900 spinner dark:border-neutral-800 dark:border-t-neutral-100" aria-hidden="true"></div>
+            <p id="shell-status" class="mt-3 text-sm text-neutral-500 dark:text-neutral-400">載入地圖與站點資料中…</p>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script>
+      (function () {
+        try {
+          var parse = function (raw) {
+            if (!raw) return null;
+            var s = raw.trim().toLowerCase().replace(/_/g, '-');
+            if (s === 'zh' || s === 'tw' || s.indexOf('zh-') === 0) return 'zh-TW';
+            if (s === 'en' || s.indexOf('en-') === 0) return 'en';
+            if (s === 'ja' || s === 'jp' || s.indexOf('ja-') === 0) return 'ja';
+            if (s === 'ko' || s === 'kr' || s.indexOf('ko-') === 0) return 'ko';
+            return null;
+          };
+          var lang = parse(new URLSearchParams(location.search).get('lang'));
+          if (!lang && !/bot|crawl|spider|slurp|bingpreview|mediapartners/i.test(navigator.userAgent)) {
+            lang = parse(localStorage.getItem('locale'));
+            if (!lang) {
+              var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+              for (var i = 0; i < list.length && !lang; i++) lang = parse(list[i]);
+            }
+          }
+          var copy = {
+            en: ['Garbage Truck Map', 'Loading map and stops…'],
+            ja: ['ゴミ収集車マップ', 'マップと停留所を読み込み中…'],
+            ko: ['쓰레기차 지도', '지도와 정류장을 불러오는 중…'],
+          }[lang];
+          if (copy) {
+            var h1 = document.getElementById('shell-title');
+            var p = document.getElementById('shell-status');
+            if (h1) h1.textContent = copy[0];
+            if (p) p.textContent = copy[1];
+          }
+        } catch (e) {}
+      })();
+    </script>
     <noscript>
       <h1>垃圾車地圖 · Taiwan Garbage Truck Map</h1>
       <p>提供台北市、新北市、台中市、高雄市、彰化縣與雲林縣的垃圾車與資源回收車停靠地點、清運路線及到達時間查詢。請啟用 JavaScript 以顯示互動式地圖，或先瀏覽<a href="/welcome/">台灣垃圾車介紹頁（中文 / English / 日本語 / 한국어）</a>。</p>

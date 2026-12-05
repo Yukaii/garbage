@@ -11,6 +11,7 @@ Static React + Vite + MapLibre PWA showing garbage-truck collection points for T
 - `bun run test` — `bun test` over `src/` and `scripts/` (the MCP has its own in `mcp/`)
 - `COMPILER_REPORT=1 bun run build` — also lists which components/hooks React Compiler compiled or skipped
 - `bun run build` — Vite production build, then `scripts/prerender.ts` writes static city/district schedules and a dated sitemap into `dist/` (requires `bun run dump-data` first)
+- `bun run perf` — measure initial bundle sizes and mobile Lighthouse Web Vitals (`scripts/perf/measure.ts`, run in `.github/workflows/perf.yml`; history tracked in `data:perf/history.json`)
 
 ## Data pipeline
 

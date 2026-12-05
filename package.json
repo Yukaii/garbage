@@ -12,7 +12,8 @@
     "test": "bun test src scripts",
     "update-data": "bun scripts/data/update.ts",
     "icons": "bun scripts/generate-icons.ts",
-    "lint": "biome lint"
+    "lint": "biome lint",
+    "perf": "bun scripts/perf/measure.ts"
   },
   "devDependencies": {
     "@babel/core": "^7.29.13",
