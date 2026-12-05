@@ -10,6 +10,7 @@ import {
   Moon,
   Music,
   Sun,
+  Trash2,
 } from 'lucide-react';
 import {
   buildUrlWithLocale,
@@ -149,6 +150,8 @@ export default function WelcomeApp({ initialLocale }: { initialLocale?: Locale }
   const copy = COPY[locale];
   // Open the map in the language this page is shown in
   const mapHref = locale === 'zh-TW' ? '/' : `/?lang=${LOCALE_SLUGS[locale]}`;
+  // The map at Taipei Main Station with the (off by default) street-bin layer switched on
+  const binsMapHref = `${mapHref}${mapHref.includes('?') ? '&' : '?'}lat=25.0478&lng=121.5170&zoom=15&bins=1`;
 
   // Legacy `?lang=xx` links move to their `/welcome/<slug>/` page
   useEffect(() => {
@@ -457,6 +460,43 @@ export default function WelcomeApp({ initialLocale }: { initialLocale?: Locale }
                 </li>
               ))}
             </ol>
+          </div>
+        </section>
+
+        {/* ================= STREET TRASH BINS (TAIPEI) ================= */}
+        <section aria-labelledby="bins-heading" className="pb-14 sm:pb-20">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6">
+            <div className="zine-card flex flex-col gap-5 rounded-3xl p-6 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
+              <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-md" aria-hidden="true">
+                <Trash2 className="h-7 w-7" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="inline-flex items-center rounded-full bg-violet-500/12 px-3 py-1 text-xs font-extrabold tracking-wide text-violet-800 dark:bg-violet-400/15 dark:text-violet-300">
+                  {copy.bins.eyebrow}
+                </p>
+                <h2 id="bins-heading" className="mt-3 text-2xl font-black tracking-tight text-[var(--w-ink)] sm:text-3xl">
+                  {copy.bins.title}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--w-ink-muted)] sm:text-base">{copy.bins.body}</p>
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <a
+                    href={binsMapHref}
+                    className="inline-flex items-center gap-2 rounded-full bg-violet-600 px-4 py-2 text-sm font-extrabold text-white no-underline shadow-md transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
+                  >
+                    <MapIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>{copy.bins.mapCta}</span>
+                  </a>
+                  <a
+                    href="/bins/taipei/"
+                    hrefLang="zh-Hant-TW"
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-bold text-violet-800 underline decoration-violet-400 decoration-2 underline-offset-4 hover:text-violet-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:text-violet-300 dark:hover:text-violet-200"
+                  >
+                    <span>{copy.bins.listCta}</span>
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
