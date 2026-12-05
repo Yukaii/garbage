@@ -62,5 +62,37 @@
       "speedIndexMs": 1949,
       "lcpElement": "<h1 class=\"text-[15px] leading-[1.15] font-bold tracking-tight text-neutral-900 dark:…\">"
     }
+  },
+  {
+    "date": "2026-12-05T15:53:01.028Z",
+    "sha": "ffdc4577d790731c90b561564042ccdfe6384021",
+    "shortSha": "ffdc457",
+    "trigger": "push",
+    "bundle": {
+      "initialJsBytes": 366996,
+      "initialJsGzipBytes": 128016,
+      "initialCssBytes": 70348,
+      "initialCssGzipBytes": 12282,
+      "mapChunkGzipBytes": 328154,
+      "mapCssGzipBytes": 10250,
+      "workerBytes": 519751,
+      "initialJsFiles": [
+        "/assets/i18n-Ci3pEazT.js",
+        "/assets/main-DAeXCPlD.js",
+        "/assets/star-BygnA7OR.js"
+      ],
+      "initialCssFiles": [
+        "/assets/main-BDBk3_zc.css"
+      ]
+    },
+    "lighthouse": {
+      "score": 74,
+      "fcpMs": 1522,
+      "lcpMs": 2128,
+      "cls": 0.0062,
+      "tbtMs": 1282,
+      "speedIndexMs": 2021,
+      "lcpElement": "<h1 class=\"text-[15px] leading-[1.15] font-bold tracking-tight text-neutral-900 dark:…\">"
+    }
   }
 ]
