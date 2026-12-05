@@ -167,6 +167,9 @@ export const en: Messages = {
     hideLayer: 'Hide bins',
     reenableHint: 'Bins hidden. Tap this button to show them again',
     dismiss: 'Got it',
+    discover: (count: number) => (count === 1 ? '1 street trash bin nearby' : `${count} street trash bins nearby`),
+    showAction: 'Show',
+    notNow: 'Not now',
   },
 
   starred: {

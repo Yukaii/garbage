@@ -164,6 +164,9 @@ export const ja: Messages = {
     hideLayer: 'ゴミ箱を非表示',
     reenableHint: 'ゴミ箱を非表示にしました。このボタンで再表示できます',
     dismiss: 'OK',
+    discover: (count: number) => `近くに歩行者用ゴミ箱が ${count} か所`,
+    showAction: '表示',
+    notNow: '今はしない',
   },
 
   starred: {

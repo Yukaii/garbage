@@ -175,6 +175,9 @@ export const zhTW = {
     hideLayer: '隱藏清潔箱',
     reenableHint: '已隱藏清潔箱，點這個按鈕可重新顯示',
     dismiss: '知道了',
+    discover: (count: number) => `這附近有 ${count} 個行人清潔箱`,
+    showAction: '顯示',
+    notNow: '不用了',
   },
 
   starred: {

@@ -164,6 +164,9 @@ export const ko: Messages = {
     hideLayer: '쓰레기통 숨기기',
     reenableHint: '쓰레기통을 숨겼습니다. 이 버튼을 누르면 다시 표시됩니다',
     dismiss: '확인',
+    discover: (count: number) => `근처에 보행자 쓰레기통 ${count}개`,
+    showAction: '표시',
+    notNow: '괜찮아요',
   },
 
   starred: {

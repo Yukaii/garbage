@@ -6,6 +6,11 @@ import type { UnifiedTrashCollectionPoint } from './types';
 import { groupPointsIntoRoutes } from './api';
 import { useI18n } from './i18n';
 
+export interface StreetBinsCallout {
+  message: string;
+  actions: { label: string; onClick: () => void; primary?: boolean }[];
+}
+
 interface RouteSelectorProps {
   points: UnifiedTrashCollectionPoint[];
   selectedRoute: string | null;
@@ -22,9 +27,8 @@ interface RouteSelectorProps {
   /** Street trash bin layer (Taipei) */
   streetBinsShown?: boolean;
   onStreetBinsToggle?: () => void;
-  /** One-time callout beside the bin button (shown the first time the layer is hidden) */
-  streetBinsHint?: string | null;
-  onStreetBinsHintDismiss?: () => void;
+  /** One-time callout beside the bin button: the discovery offer, or how to re-enable after hiding */
+  streetBinsCallout?: StreetBinsCallout | null;
   onLocateClick?: () => void;
   isLocating?: boolean;
 }
@@ -38,8 +42,7 @@ export default function RouteSelector({
   onMapStyleToggle,
   streetBinsShown = false,
   onStreetBinsToggle,
-  streetBinsHint = null,
-  onStreetBinsHintDismiss,
+  streetBinsCallout = null,
   onLocateClick,
   isLocating = false,
 }: RouteSelectorProps) {
@@ -78,7 +81,7 @@ export default function RouteSelector({
               streetBinsShown
                 ? 'border-violet-600 bg-violet-600 text-white hover:bg-violet-700 dark:border-violet-500 dark:bg-violet-600'
                 : 'border-neutral-200 bg-white/95 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-800'
-            } ${streetBinsHint ? 'ring-2 ring-violet-500 ring-offset-2 ring-offset-white dark:ring-offset-neutral-900' : ''}`}
+            } ${streetBinsCallout ? 'ring-2 ring-violet-500 ring-offset-2 ring-offset-white dark:ring-offset-neutral-900' : ''}`}
             title={streetBinsShown ? t.bins.hide : t.bins.show}
             aria-label={t.bins.show}
             aria-pressed={streetBinsShown}
@@ -86,22 +89,27 @@ export default function RouteSelector({
             <Trash2 className="h-4 w-4" />
           </button>
           {/* Callout pointing at the button: how to bring bins back after hiding them */}
-          {streetBinsHint && (
+          {streetBinsCallout && (
             <div
               role="status"
-              className="absolute top-1/2 left-full z-30 ml-3 flex w-max max-w-[220px] -translate-y-1/2 items-center gap-2 rounded-lg bg-violet-600 py-2 pr-2 pl-3 text-xs leading-snug font-medium text-white shadow-lg"
+              className="absolute top-1/2 left-full z-30 ml-3 flex w-max max-w-[min(232px,calc(100vw-8rem))] -translate-y-1/2 flex-col items-start gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs leading-snug font-medium text-white shadow-lg"
             >
               <span className="absolute top-1/2 -left-1 h-2.5 w-2.5 -translate-y-1/2 rotate-45 bg-violet-600" aria-hidden="true" />
-              <span className="relative">{streetBinsHint}</span>
-              {onStreetBinsHintDismiss && (
-                <button
-                  type="button"
-                  onClick={onStreetBinsHintDismiss}
-                  className="relative shrink-0 cursor-pointer rounded-md bg-white/15 px-2 py-1 text-[11px] font-semibold text-white transition-colors outline-none hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white/70"
-                >
-                  {t.bins.dismiss}
-                </button>
-              )}
+              <span className="relative">{streetBinsCallout.message}</span>
+              <span className="relative flex gap-1.5">
+                {streetBinsCallout.actions.map(action => (
+                  <button
+                    key={action.label}
+                    type="button"
+                    onClick={action.onClick}
+                    className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                      action.primary ? 'bg-white text-violet-700 hover:bg-violet-50' : 'bg-white/15 text-white hover:bg-white/25'
+                    }`}
+                  >
+                    {action.label}
+                  </button>
+                ))}
+              </span>
             </div>
           )}
         </div>

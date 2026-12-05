@@ -2,16 +2,28 @@ import { useEffect, useState } from 'react';
 import { parseStreetBins, STREET_BINS_URL, type StreetBin } from '../utils/streetBins';
 
 const STORAGE_KEY = 'layers.streetBins';
-/** Set once the visitor has used the toggle, so the how-to-toggle guidance stops showing. */
+/** `?bins=1` (links from the static /bins/ pages) shows bins for this visit without saving it. */
+export const BINS_URL_PARAM = 'bins';
+/** Set once the visitor has used the toggle or answered the discovery callout, so first-time guidance stops showing. */
 const GUIDED_KEY = 'layers.streetBins.guided';
 
 // localStorage access lives outside the hook: React Compiler can't analyze try/catch around value blocks
 function readSetting(): boolean {
+  if (new URLSearchParams(window.location.search).get(BINS_URL_PARAM) === '1') return true;
   try {
-    return localStorage.getItem(STORAGE_KEY) !== 'off';
+    return localStorage.getItem(STORAGE_KEY) === 'on';
   } catch {
-    return true;
+    return false;
   }
+}
+
+/** The visitor's own choice replaces a `?bins=1` deep link, so a shared URL matches what they chose. */
+function clearUrlParam() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has(BINS_URL_PARAM)) return;
+  params.delete(BINS_URL_PARAM);
+  const query = params.toString();
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
 }
 
 function writeSetting(shown: boolean) {
@@ -38,7 +50,7 @@ function writeGuided() {
   }
 }
 
-/** Whether the visitor has toggled the layer before (first-time guidance shows until then). */
+/** Whether the visitor has used the toggle or the discovery callout (first-time guidance shows until then). */
 export function useStreetBinsGuided(): [boolean, () => void] {
   const [guided, setGuided] = useState(readGuided);
   const markGuided = () => {
@@ -48,19 +60,23 @@ export function useStreetBinsGuided(): [boolean, () => void] {
   return [guided, markGuided];
 }
 
-/** Whether the street-bin layer is shown: on by default, the visitor's choice remembered per device. */
+/**
+ * Whether the street-bin layer is shown: off by default (or on for a `?bins=1` link), the
+ * visitor's choice remembered per device.
+ */
 export function useStreetBinsSetting(): [boolean, (shown: boolean) => void] {
   const [shown, setShown] = useState(readSetting);
   const update = (next: boolean) => {
     setShown(next);
     writeSetting(next);
+    clearUrlParam();
   };
   return [shown, update];
 }
 
 /**
- * Street bins, fetched the first time `enabled` is true (the layer is on and Taipei is in view)
- * and kept afterwards. A missing file (before the data branch has it) or a network error leaves
+ * Street bins, fetched the first time `enabled` is true (Taipei is in view and the layer is on,
+ * or a first-time visitor might be offered it) and kept afterwards. A missing file (before the data branch has it) or a network error leaves
  * the list empty, which the map shows as no bins.
  */
 export function useStreetBins(enabled: boolean): StreetBin[] {

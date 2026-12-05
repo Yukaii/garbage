@@ -90,6 +90,8 @@ const MIN_LABEL_ZOOM_MOBILE = 17;
 const TRUCK_MIN_ZOOM = 12;
 // Street bins: dots from the data-load zoom, the bin glyph once there's room for it
 const BIN_ICON_ZOOM = 15;
+// First-time visitors at street level in Taipei are offered the (off by default) bin layer
+const BIN_DISCOVERY_ZOOM = 14;
 
 export default function MapComponent({ points, darkMode, onMapLoaded, selectedRoute, onRouteSelect, onViewportChange, clock, starredPointIds = [], onToggleStar, isStarredListOpen = false, onCloseStarredList, allPoints = [] }: MapComponentProps) {
   const isDesktop = useIsDesktop();
@@ -126,14 +128,19 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     west: number;
   } | null>(null);
 
-  // Street trash bins (Taipei only so far): on by default, fetched once Taipei is in view
+  // Street trash bins (Taipei only so far): off by default (on for ?bins=1 links)
   const [binsShown, setBinsShown] = useStreetBinsSetting();
   const taipeiInView = viewportBounds !== null && getCitiesInViewport(viewportBounds, currentZoom).includes('taipei');
-  const streetBins = useStreetBins(binsShown && taipeiInView);
-  const [binPopup, setBinPopup] = useState<StreetBin | null>(null);
-  // First-time guidance: a tip on the bin card until the toggle has been used, and a callout on
-  // the button the first time the layer is hidden, so people know how to bring bins back
+  // First-time guidance: a discovery callout on the button for visitors who haven't used it, a tip
+  // on the bin card, and a callout the first time the layer is hidden (how to bring bins back)
   const [binsGuided, markBinsGuided] = useStreetBinsGuided();
+  const binsDiscoverable = !binsShown && !binsGuided && taipeiInView && currentZoom >= BIN_DISCOVERY_ZOOM && !selectedRoute;
+  // Fetched when shown, or to count the bins a first-time visitor is offered; never outside Taipei
+  const streetBins = useStreetBins(taipeiInView && (binsShown || binsDiscoverable));
+  const binsInView = viewportBounds
+    ? streetBins.filter(bin => bin.lat >= viewportBounds.south && bin.lat <= viewportBounds.north && bin.lng >= viewportBounds.west && bin.lng <= viewportBounds.east).length
+    : 0;
+  const [binPopup, setBinPopup] = useState<StreetBin | null>(null);
   const [showBinsReenableHint, setShowBinsReenableHint] = useState(false);
   useEffect(() => {
     if (!showBinsReenableHint) return;
@@ -420,11 +427,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   );
 
   // Bins on screen (the legend names them only when some are in view)
-  const showBinLegend =
-    binsVisible &&
-    currentZoom >= MIN_DATA_LOAD_ZOOM &&
-    viewportBounds !== null &&
-    streetBins.some(bin => bin.lat >= viewportBounds.south && bin.lat <= viewportBounds.north && bin.lng >= viewportBounds.west && bin.lng <= viewportBounds.east);
+  const showBinLegend = binsVisible && currentZoom >= MIN_DATA_LOAD_ZOOM && binsInView > 0;
 
   // Auto-fit bounds when route is selected
   useEffect(() => {
@@ -776,7 +779,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     setMapStyleType(prev => prev === 'street' ? 'satellite' : 'street');
   };
 
-  const toggleStreetBins = (source: 'button' | 'card' = 'button') => {
+  const toggleStreetBins = (source: 'button' | 'card' | 'discovery' = 'button') => {
     const next = !binsShown;
     setBinsShown(next);
     if (!next) setBinPopup(null);
@@ -787,6 +790,34 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     // Turned on somewhere with no data: say why nothing appears
     if (next && !taipeiInView) setShareToast({ message: t.bins.taipeiOnly, type: 'success' });
   };
+
+  // One callout beside the bin button at a time: after a first hide, how to bring bins back;
+  // otherwise, for a first-time visitor with bins in view, an offer to show them
+  const binsDiscoveryShown = binsDiscoverable && binsInView > 0;
+  const binsCallout = showBinsReenableHint
+    ? { message: t.bins.reenableHint, actions: [{ label: t.bins.dismiss, onClick: () => setShowBinsReenableHint(false) }] }
+    : binsDiscoveryShown
+      ? {
+          message: t.bins.discover(binsInView),
+          actions: [
+            { label: t.bins.showAction, primary: true, onClick: () => toggleStreetBins('discovery') },
+            {
+              label: t.bins.notNow,
+              onClick: () => {
+                track('dismiss_street_bins_discovery');
+                markBinsGuided();
+              },
+            },
+          ],
+        }
+      : null;
+  // Measure how often the offer is seen (once per page load), to compare with how often it's taken
+  const discoveryTracked = useRef(false);
+  useEffect(() => {
+    if (!binsDiscoveryShown || discoveryTracked.current) return;
+    discoveryTracked.current = true;
+    track('view_street_bins_discovery');
+  }, [binsDiscoveryShown]);
 
   const handleMapLoad = () => {
     // Before any layer mounts (child layer effects run before this component's), so the truck
@@ -1452,8 +1483,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         onMapStyleToggle={toggleMapStyle}
         streetBinsShown={binsShown}
         onStreetBinsToggle={() => toggleStreetBins('button')}
-        streetBinsHint={showBinsReenableHint ? t.bins.reenableHint : null}
-        onStreetBinsHintDismiss={() => setShowBinsReenableHint(false)}
+        streetBinsCallout={binsCallout}
         onLocateClick={handleLocate}
         isLocating={isLocating}
       />
