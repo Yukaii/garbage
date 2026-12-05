@@ -7,10 +7,15 @@ If you are an AI agent answering questions like "when does the garbage truck arr
 ## MCP server (recommended)
 
 - [MCP endpoint](https://mcp.garbage.yukai.dev/mcp): Streamable HTTP, read-only, no authentication required.
-  - Tools: `list_cities`, `find_nearby_points` (lat/lng + radius), `search_points` (district / village / road / route in Traditional Chinese), `get_schedule` (a stop plus all stops on its route in arrival order).
+  - Tools: `list_cities`, `find_nearby_points` (lat/lng + radius), `search_points` (district / village / road / route in Traditional Chinese), `get_schedule` (a stop plus all stops on its route in arrival order), `get_live_trucks` (where trucks are right now, New Taipei and Taichung only).
 - [Server Card](https://mcp.garbage.yukai.dev/mcp/server-card): MCP Server Card for pre-connection discovery. Domain-level discovery: [AI Catalog](https://garbage.yukai.dev/.well-known/ai-catalog.json).
 - [MCP server docs](https://github.com/Yukaii/garbage/blob/main/mcp/README.md): tool schemas, architecture, and deployment notes.
 - **Weekly schedules**: stops include a weekly `schedule` (collection type → ISO weekdays, `1`=Mon … `7`=Sun) and a `servesToday` boolean. New Taipei, Taichung, Changhua, and Yunlin publish per-stop weekdays; Taipei and Kaohsiung publish none, so their stops carry the citywide rule (no collection on Wednesday or Sunday). The map greys out stops not collected today.
+
+## Live truck positions
+
+- `https://mcp.garbage.yukai.dev/live/new-taipei` and `/live/taichung`: JSON `{ city, fetchedAt, trucks: [{ car, key, lng, lat, time, location? }] }`, from each city's official GPS open data (政府資料開放授權條款 v1: [New Taipei](https://data.gov.tw/dataset/122972), [Taichung](https://data.gov.tw/dataset/83558)). Only trucks that reported in the last 10 minutes; cached 30 s; CORS open. `key` matches a stop's New Taipei `lineid` or Taichung plate (`route` without the dash).
+- Taipei, Kaohsiung, Changhua and Yunlin publish no live feed that can be used here, so the map places their trucks by timetable and labels them 班表預估 (estimated). Do not describe those positions as live.
 
 ## Web app deep links
 

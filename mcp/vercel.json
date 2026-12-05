@@ -4,6 +4,9 @@
   "functions": {
     "api/mcp.js": {
       "maxDuration": 60
+    },
+    "api/live.js": {
+      "maxDuration": 15
     }
   },
   "rewrites": [
@@ -14,6 +17,10 @@
     {
       "source": "/mcp",
       "destination": "/api/mcp"
+    },
+    {
+      "source": "/live/:city",
+      "destination": "/api/live?city=:city"
     }
   ],
   "buildCommand": "npm run build",

@@ -11,7 +11,7 @@ test('skips when only web files changed', async () => {
 });
 
 test('builds when anything the server uses changed', async () => {
-  for (const file of ['mcp/vercel.json', 'src/cities/schedule.ts', 'src/types.ts', 'src/utils/taipeiTime.ts', '.vercelignore']) {
+  for (const file of ['mcp/vercel.json', 'src/cities/schedule.ts', 'src/types.ts', 'src/utils/taipeiTime.ts', 'src/live/feeds.ts', '.vercelignore']) {
     expect((await decide(env, ahead('src/App.tsx', file)))[0]).toBe(1);
   }
 });

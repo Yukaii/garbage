@@ -5,13 +5,16 @@ import type { CollectionType, UnifiedTrashCollectionPoint } from './types';
 import {
   formatTime,
   getPointStatus,
-  interpolateTruckPosition,
   truckStop,
-  truckSegment,
   groupPointsIntoRoutes,
   compareRouteOrder,
 } from './api';
 import { useRouteGeometry } from './hooks/useRouteGeometry';
+import { useLiveTrucks } from './hooks/useLiveTrucks';
+import { isLiveCity, LIVE_CITIES, type LiveCity } from './live/feeds';
+import { findRouteTruck, liveTruckStop, minutesSince, routeKeysByVehicle, shortPlace } from './live/join';
+import { estimateTruckPosition } from './live/estimate';
+import { registerTruckIcons } from './utils/truckIcon';
 import { positionOnRoute, snapStopsToLine, type StopSnap } from './utils/routeLine';
 import type { TaipeiClock } from './utils/taipeiTime';
 import { nextServiceDay, typesOn } from './cities/schedule';
@@ -78,6 +81,8 @@ const TYPE_CHIP_CLASSES: Record<CollectionType, string> = {
 // Minimum zoom level required to show time labels
 const MIN_LABEL_ZOOM_DESKTOP = 16.5;
 const MIN_LABEL_ZOOM_MOBILE = 17;
+// Overview truck dots: below this a city's trucks are just noise
+const TRUCK_MIN_ZOOM = 12;
 
 export default function MapComponent({ points, darkMode, onMapLoaded, selectedRoute, onRouteSelect, onViewportChange, clock, starredPointIds = [], onToggleStar, isStarredListOpen = false, onCloseStarredList, allPoints = [] }: MapComponentProps) {
   const isDesktop = useIsDesktop();
@@ -85,6 +90,14 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   // Stop data in the visitor's language: English (en/ko) or Japanese kanji forms (ja)
   const stopCities = useMemo(() => [...new Set(points.map(point => point.source as City))], [points]);
   const stopText = useStopText(stopCities, locale);
+  // Live GPS for the loaded cities that publish it (New Taipei, Taichung); everywhere else, and
+  // whenever a feed is down, trucks are placed by the timetable and labelled as estimates
+  const liveFeeds = useLiveTrucks(stopCities);
+  const liveFeedFor = (source: string) => {
+    if (!isLiveCity(source) || !stopCities.includes(source)) return null;
+    const state = liveFeeds[source];
+    return state?.status === 'ok' ? state.feed : null;
+  };
   const mapRef = useRef<MapRef>(null);
   const [popupInfo, setPopupInfo] = useState<UnifiedTrashCollectionPoint | null>(null);
   const [mapStyleType, setMapStyleType] = useState<MapStyleType>('street');
@@ -271,19 +284,77 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
     });
   }, [routeGeometry, routeStops]);
 
-  // Calculate truck position for selected route: on the route line between stops when there is
-  // one, otherwise straight between them
+  // Where the timetable puts the selected route's truck: on the route line between stops when
+  // there is one, otherwise straight between them. Null before the first stop, after the last,
+  // and between trips (the header says so).
   const truckPosition = useMemo(() => {
-    if (routeStops.length === 0 || isRouteOffToday) return null;
-    const position = interpolateTruckPosition(routeStops, currentTimeMinutes);
-    // Before the first stop and after the last the truck isn't on the route either; the header says so
-    if (position?.status !== 'active') return null;
-    const segment = truckSegment(routeStops, currentTimeMinutes);
-    // Between two trips (第1車 → 第2車) the truck isn't on the route; don't draw it on a made-up line
-    if (segment && routeStops[segment.from].carSeq !== routeStops[segment.to].carSeq) return null;
+    const position = estimateTruckPosition(routeStops, clock);
+    if (!position) return null;
+    const { segment } = position;
     const onLine = segment ? positionOnRoute(routeLines, segment.from, segment.to, segment.ratio) : null;
-    return onLine ? { ...position, lng: onLine[0], lat: onLine[1] } : position;
-  }, [routeStops, isRouteOffToday, currentTimeMinutes, routeLines]);
+    return onLine ? { lng: onLine[0], lat: onLine[1] } : { lng: position.lng, lat: position.lat };
+  }, [routeStops, clock, routeLines]);
+
+  // The selected route's truck by GPS, when its city has a live feed and the truck is reporting.
+  // It then replaces the estimate: the marker sits at the GPS fix, and stop progress comes from
+  // the stop it's at or heading to (the timetable's when it's away from every stop).
+  const routeSource = routeStops[0]?.source;
+  const routeFeed = routeSource ? liveFeedFor(routeSource) : null;
+  const liveTruck = routeFeed
+    ? findRouteTruck(routeStops, routeFeed.trucks, truckPosition ? [truckPosition.lng, truckPosition.lat] : null)
+    : null;
+  const liveStop = liveTruck ? liveTruckStop(routeStops, liveTruck, routeTruck?.index ?? 0) : null;
+  // GPS away from every stop (a long hop, or done and heading back): keep the timetable's
+  // progress, but it isn't collecting at a stop, whatever the timetable says
+  const shownTruck = liveStop ?? (liveTruck && routeTruck?.atStop ? { ...routeTruck, atStop: false } : routeTruck);
+  const liveSummary = (() => {
+    if (!liveTruck) return null;
+    if (!liveStop) return liveTruck.location ? t.live.near(shortPlace(liveTruck.location)) : t.live.moving;
+    return liveStop.atStop
+      ? t.route.atStop(liveStop.index + 1, stopText.name(routeStops[liveStop.index]).text)
+      : t.live.headingTo(liveStop.index + 1);
+  })();
+  const liveUpdated = liveTruck && routeFeed ? t.live.updated(minutesSince(liveTruck.time, Date.parse(routeFeed.fetchedAt))) : '';
+  const truckNote = liveTruck
+    ? t.live.liveNote(t.live.agencies[routeSource as LiveCity], liveUpdated)
+    : t.live.estimateNote;
+
+  // Overview: every truck out on its route now. GPS dots for cities whose feed is up, timetable
+  // estimates (drawn hollow) for the rest. Tapping one opens its route.
+  const vehicleRoutes = useMemo(() => routeKeysByVehicle(routesByKey), [routesByKey]);
+  // React Compiler memoises this (see AGENTS.md), so no useMemo around the liveFeedFor closure
+  const truckGeoJson = (() => {
+    if (selectedRoute) return null;
+    const feature = ([lng, lat]: [number, number], kind: 'live' | 'estimate', routeKey: string) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [lng, lat] },
+      properties: { kind, routeKey },
+    });
+    const features: ReturnType<typeof feature>[] = [];
+    const liveSources = new Set<string>();
+    for (const city of LIVE_CITIES) {
+      const feed = liveFeedFor(city);
+      if (!feed) continue;
+      liveSources.add(city);
+      for (const truck of feed.trucks) {
+        features.push(feature([truck.lng, truck.lat], 'live', vehicleRoutes.get(`${city}|${truck.key}`) ?? ''));
+      }
+    }
+    for (const [routeKey, stops] of routesByKey) {
+      if (!stops[0] || liveSources.has(stops[0].source)) continue;
+      const position = estimateTruckPosition(stops, clock);
+      if (position) features.push(feature([position.lng, position.lat], 'estimate', routeKey));
+    }
+    return { type: 'FeatureCollection' as const, features };
+  })();
+  // The legend names only the kinds of truck on screen
+  const truckKinds = new Set(
+    truckGeoJson?.features
+      .filter(({ geometry: { coordinates: [lng, lat] } }) =>
+        viewportBounds ? lat >= viewportBounds.south && lat <= viewportBounds.north && lng >= viewportBounds.west && lng <= viewportBounds.east : true,
+      )
+      .map(feature => feature.properties.kind),
+  );
 
   // Auto-fit bounds when route is selected
   useEffect(() => {
@@ -502,6 +573,12 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
 
     const feature = features[0];
 
+    // A truck opens its route (GPS trucks we can't match to a route have none)
+    if (feature.layer.id === 'trucks-circle') {
+      if (feature.properties.routeKey) onRouteSelect?.(feature.properties.routeKey);
+      return;
+    }
+
     // Handle cluster click
     if (feature.layer.id === 'clusters') {
       const clusterId = feature.properties.cluster_id;
@@ -613,6 +690,10 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   };
 
   const handleMapLoad = () => {
+    // Before any layer mounts (child layer effects run before this component's), so the truck
+    // layer finds its icons; the resolver also redraws them after style reloads
+    const map = mapRef.current?.getMap();
+    if (map) registerTruckIcons(map);
     setIsMapReady(true);
     if (!hasNotifiedMapLoaded.current && onMapLoaded) {
       hasNotifiedMapLoaded.current = true;
@@ -695,7 +776,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         initialViewState={getInitialViewState()}
         style={{ width: '100%', height: '100%' }}
         mapStyle={getMapStyle()}
-        interactiveLayerIds={['clusters', 'unclustered-point']}
+        interactiveLayerIds={['clusters', 'unclustered-point', 'trucks-circle']}
         onClick={handleMapClick}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
@@ -716,6 +797,34 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         {!selectedRoute && <Layer {...clusterCountLayer} />}
         <Layer {...unclusteredPointLayer} />
       </Source>
+
+      {/* Overview trucks: solid green for GPS, white with a green ring for timetable estimates */}
+      {truckGeoJson && truckGeoJson.features.length > 0 && (
+        <Source id="trucks" type="geojson" data={truckGeoJson}>
+          <Layer
+            id="trucks-circle"
+            type="circle"
+            minzoom={TRUCK_MIN_ZOOM}
+            paint={{
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], TRUCK_MIN_ZOOM, 8, 16, 13],
+              'circle-color': ['match', ['get', 'kind'], 'live', '#16a34a', '#ffffff'],
+              'circle-stroke-color': ['match', ['get', 'kind'], 'live', '#ffffff', '#16a34a'],
+              'circle-stroke-width': 2,
+            }}
+          />
+          <Layer
+            id="trucks-icon"
+            type="symbol"
+            minzoom={TRUCK_MIN_ZOOM}
+            layout={{
+              'icon-image': ['match', ['get', 'kind'], 'live', 'truck-white', 'truck-green'],
+              'icon-size': ['interpolate', ['linear'], ['zoom'], TRUCK_MIN_ZOOM, 0.75, 16, 1.1],
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+            }}
+          />
+        </Source>
+      )}
 
       {/* Route line layer */}
       {routeLineGeoJson && (
@@ -759,9 +868,9 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       {selectedRoute &&
         routeStops.map((point, index) => {
           // Grey out stops the truck has left, and every stop on a day the route is off
-          const passed = isRouteOffToday || isStopPassed(index, routeTruck);
-          const isTruckHere = routeTruck?.status === 'active' && routeTruck.atStop && routeTruck.index === index;
-          const isNext = routeTruck?.status === 'active' && !routeTruck.atStop && routeTruck.index === index;
+          const passed = (isRouteOffToday && !liveStop) || isStopPassed(index, shownTruck);
+          const isTruckHere = shownTruck?.status === 'active' && shownTruck.atStop && shownTruck.index === index;
+          const isNext = shownTruck?.status === 'active' && !shownTruck.atStop && shownTruck.index === index;
           const isStarred = starredPointIds.includes(point.id);
           return (
             <Marker
@@ -990,26 +1099,36 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
         );
       })()}
 
-      {/* Truck Position Marker */}
-      {truckPosition && (
+      {/* Truck: at its GPS fix when the city's feed has it, else where the timetable puts it */}
+      {(liveTruck ?? truckPosition) && (
         <Marker
-          longitude={truckPosition.lng}
-          latitude={truckPosition.lat}
+          longitude={liveTruck?.lng ?? truckPosition!.lng}
+          latitude={liveTruck?.lat ?? truckPosition!.lat}
           anchor="center"
           // Above the numbered stop markers (z 1–3), including the stop it's parked at
           style={{ zIndex: 4 }}
         >
           <div className="relative flex items-center justify-center">
-            {/* Pulsing ring: only drawn while the truck is out on the route */}
-            <div className="absolute h-12 w-12 animate-ping rounded-full bg-green-500 opacity-30 motion-reduce:animate-none" />
-            <div className="absolute h-10 w-10 rounded-full bg-green-500 opacity-50" />
+            {/* Pulsing ring: only for a real GPS fix, so an estimate doesn't look live */}
+            {liveTruck && (
+              <>
+                <div className="absolute h-12 w-12 animate-ping rounded-full bg-green-500 opacity-30 motion-reduce:animate-none" />
+                <div className="absolute h-10 w-10 rounded-full bg-green-500 opacity-50" />
+              </>
+            )}
 
-            {/* Truck icon */}
-            <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-green-600 shadow-lg dark:border-neutral-900">
+            {/* Truck icon: solid for GPS, white with a dashed outline for an estimate */}
+            <div
+              className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-lg ${
+                liveTruck
+                  ? 'border-2 border-white bg-green-600 dark:border-neutral-900'
+                  : 'border-2 border-dashed border-green-600 bg-white dark:bg-neutral-900'
+              }`}
+            >
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
-                className="h-5 w-5 text-white"
+                className={`h-5 w-5 ${liveTruck ? 'text-white' : 'text-green-600 dark:text-green-400'}`}
                 stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
@@ -1023,9 +1142,15 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
               </svg>
             </div>
 
-            {/* Where it's headed, same wording as the route header */}
-            <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-lg bg-green-600 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow-md">
-              {routeTruck && truckSummary(routeStops, routeTruck, currentTimeMinutes, t, point => stopText.name(point).text)}
+            {/* Where it's headed, same wording as the route header, led by where the position comes from */}
+            <div
+              className={`absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-lg px-2 py-0.5 text-xs font-semibold whitespace-nowrap shadow-md ${
+                liveTruck ? 'bg-green-600 text-white' : 'border border-green-600/60 bg-white text-green-700 dark:bg-neutral-900 dark:text-green-400'
+              }`}
+            >
+              {liveTruck
+                ? `${t.live.gps} · ${liveSummary}`
+                : `${t.live.estimate} · ${routeTruck ? truckSummary(routeStops, routeTruck, currentTimeMinutes, t, point => stopText.name(point).text) : ''}`}
             </div>
           </div>
         </Marker>
@@ -1054,12 +1179,33 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
       <NavigationControl position="top-right" />
     </MapLibre>
 
+    {/* What the overview's truck dots mean, so an estimate is never mistaken for GPS */}
+    {!selectedRoute && truckKinds.size > 0 && currentZoom >= TRUCK_MIN_ZOOM && (
+      <div className="pointer-events-none absolute bottom-16 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full border border-neutral-200 bg-white/95 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap text-neutral-700 shadow-md backdrop-blur-md md:bottom-4 dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300">
+        {truckKinds.has('live') && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-green-600 ring-2 ring-white dark:ring-neutral-900" aria-hidden="true" />
+            {t.live.gps}
+          </span>
+        )}
+        {truckKinds.has('estimate') && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border-2 border-green-600 bg-white" aria-hidden="true" />
+            {t.live.estimate}
+          </span>
+        )}
+      </div>
+    )}
+
     {/* Route view: header, truck status and stop timeline */}
     {selectedRoute && routeStops.length > 0 && onRouteSelect && (
       <RouteTimeline
         stops={routeStops}
-        truck={routeTruck}
-        offDayText={routeOffDayText}
+        truck={shownTruck}
+        truckSource={liveTruck ? 'live' : 'estimate'}
+        summaryOverride={liveSummary ?? undefined}
+        truckNote={truckNote}
+        offDayText={liveStop ? undefined : routeOffDayText}
         currentMinutes={currentTimeMinutes}
         starredPointIds={starredPointIds}
         isDesktop={isDesktop}

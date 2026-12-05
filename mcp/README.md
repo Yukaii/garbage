@@ -12,10 +12,17 @@ The server reuses the web app's city adapters (`../src/cities`), keeping field m
 | `find_nearby_points` | Find stops within 50–2,000 m of a coordinate, sorted nearest first |
 | `search_points` | Search stops in a city by district, village, road, or route keyword |
 | `get_schedule` | Retrieve a stop along with every stop on its route in arrival order |
+| `get_live_trucks` | Live truck positions for New Taipei or Taichung, optionally nearest a coordinate |
 
 All tools are annotated read-only and return `structuredContent` alongside a plain-text summary. All times are in `Asia/Taipei`.
 
 For **New Taipei**, **Taichung**, **Changhua**, and **Yunlin** (whose published government data includes weekday schedules), each stop includes a weekly `schedule` (`collectionType` → ISO weekdays, `1`=Mon … `7`=Sun) and a `servesToday` boolean computed in Taiwan time. Taipei and Kaohsiung do not publish weekday schedules, so those fields are omitted. Unlike the web app's default "today only" view for Taichung, the MCP server loads adapters in `allDays` mode so agents can answer questions about any day of the week.
+
+## Live truck positions (`/live/<city>`)
+
+The same Vercel project serves `GET /live/new-taipei` and `GET /live/taichung` (`live.ts`, bundled to `dist/live.js` and re-exported by the committed `api/live.js`). It fetches the city's open-data GPS feed (`src/live/feeds.ts`, shared with the web app so the join keys can't drift), keeps trucks that reported in the last 10 minutes, and answers with `Cache-Control: s-maxage=30, stale-while-revalidate=30` and `Access-Control-Allow-Origin: *`. The CDN therefore asks each city about twice a minute however many people have the map open. New Taipei's feed can't be called from browsers (CORS allows only `data.ntpc.gov.tw`, and its firewall rejects foreign `Origin` headers), which is why a proxy exists at all. Upstream failures return a 502 cached for 10 s; the map then falls back to timetable estimates.
+
+Kaohsiung also publishes a feed (`openapi.kcg.gov.tw/Api/Service/Get/aaf4ce4b-4ca8-43de-bfaf-6dc97e89cac0`, every minute), but it only answers Taiwan IP addresses, so it needs a proxy hosted in Taiwan (e.g. Cloud Run in `asia-east1`) before it can be added to `LIVE_CITIES`.
 
 ## Development
 
@@ -24,7 +31,7 @@ cd mcp
 bun install
 bun test            # query logic + adapter schedule tests
 bun run typecheck
-bun dev.ts          # http://localhost:3939/api/mcp
+bun dev.ts          # http://localhost:3939/api/mcp and /live/<city>
 ```
 
 Test interactively with MCP Inspector:

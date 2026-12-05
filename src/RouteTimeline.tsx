@@ -38,6 +38,12 @@ interface RouteTimelineProps {
   truck: TruckStop | null;
   /** Shown instead of the truck line when the route isn't collected today. */
   offDayText?: string;
+  /** Whether the truck's position is a live GPS fix or a timetable estimate. */
+  truckSource?: 'live' | 'estimate';
+  /** Replaces the timetable's truck line (live GPS describes the truck itself). */
+  summaryOverride?: string;
+  /** Where the position comes from: the GPS source and age, or that it's an estimate. */
+  truckNote?: string;
   currentMinutes: number;
   starredPointIds: string[];
   isDesktop: boolean;
@@ -53,6 +59,9 @@ export default function RouteTimeline({
   stops,
   truck,
   offDayText,
+  truckSource = 'estimate',
+  summaryOverride,
+  truckNote,
   currentMinutes,
   starredPointIds,
   isDesktop,
@@ -72,8 +81,11 @@ export default function RouteTimeline({
   const last = stops[stops.length - 1];
   const truckIndex = truck?.index ?? 0;
   const progress = !truck ? 0 : truck.status === 'after' ? 1 : truck.status === 'before' ? 0 : truckIndex / Math.max(1, stops.length - 1);
-  const summary = truck ? truckSummary(stops, truck, currentMinutes, t, point => stopText.name(point).text) : (offDayText ?? t.route.offToday);
-  const isMoving = truck?.status === 'active';
+  const isLive = truckSource === 'live';
+  const summary =
+    summaryOverride ??
+    (truck ? truckSummary(stops, truck, currentMinutes, t, point => stopText.name(point).text) : (offDayText ?? t.route.offToday));
+  const isMoving = isLive || truck?.status === 'active';
 
   // Open the list where the truck is, not at stop 1
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-centre when the route, layout or expansion changes, not every minute
@@ -126,10 +138,22 @@ export default function RouteTimeline({
         <span className={`truncate font-medium ${isMoving ? 'text-green-700 dark:text-green-400' : 'text-neutral-600 dark:text-neutral-300'}`}>
           {summary}
         </span>
+        {isMoving && (
+          <span
+            className={`ml-auto shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold ${
+              isLive
+                ? 'bg-green-600 text-white'
+                : 'border border-dashed border-green-600/70 text-green-700 dark:text-green-400'
+            }`}
+          >
+            {isLive ? t.live.gps : t.live.estimate}
+          </span>
+        )}
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
         <div className="h-full rounded-full bg-sky-500 transition-[width] duration-700" style={{ width: `${progress * 100}%` }} />
       </div>
+      {isMoving && truckNote && <p className="m-0 mt-1.5 text-[10px] leading-snug text-neutral-500 dark:text-neutral-400">{truckNote}</p>}
     </div>
   );
 

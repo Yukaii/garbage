@@ -2,6 +2,7 @@ import { CityDataAdapter, type FetchOptions } from './BaseAdapter';
 import { stablePointId } from '../pointId';
 import { taipeiIsoWeekday } from '../../utils/taipeiTime';
 import { parseCompactDays } from '../schedule';
+import { normalizePlate } from '../../live/feeds';
 import type { CollectionSchedule, TaichungTrashCollectionPoint, UnifiedTrashCollectionPoint } from '../../types';
 
 /**
@@ -46,6 +47,7 @@ export class TaichungAdapter extends CityDataAdapter<TaichungTrashCollectionPoin
       location: point.location,
       route: point.route,
       carSeq: point.route, // Use vehicle license as carSeq for route matching
+      vehicleKey: normalizePlate(point.route), // The live GPS feed names trucks by plate
       arrivalTime: point.arrivalTime,
       departureTime: point.departureTime,
       longitude: point.longitude,

@@ -123,6 +123,19 @@ export const ja: Messages = {
     allStops: (count: number) => `全${count}か所`,
   },
 
+  live: {
+    gps: 'リアルタイムGPS',
+    estimate: '時刻表から推定',
+    updated: (minutes: number) => (minutes < 1 ? 'たった今更新' : `${minutes}分前に更新`),
+    headingTo: (stop: number) => `${stop}番目へ移動中`,
+    moving: '走行中',
+    near: (place: string) => `${place}付近`,
+    estimateNote: '時刻表から推定した位置です（GPSではありません）',
+    liveNote: (agency: string, updated: string) => `${agency}のGPS・${updated}`,
+    agencies: { 'new-taipei': '新北市環境保護局', taichung: '台中市環境保護局' },
+    viewTruckRoute: (route: string) => `${route}のルートを見る`,
+  },
+
   stop: {
     arriveLeave: (arrive: string, leave: string) => `${arrive} 到着・${leave} 出発`,
     position: (stop: number, total: number) => `${stop}/${total}`,
@@ -223,6 +236,11 @@ export const ja: Messages = {
       changhua: '環境部環境管理署 全国ゴミ収集車ルート検索：彰化県',
       yunlin: '環境部環境管理署 全国ゴミ収集車ルート検索：雲林県',
     },
+    liveSources: {
+      'new-taipei': '新北市政府オープンデータ：ゴミ収集車の現在位置（リアルタイムGPS）',
+      taichung: '台中市政府オープンデータ：ゴミ収集車・資源回収車の動態情報（リアルタイムGPS）',
+    },
+    liveNote: 'ほかの市・県は収集車の現在位置を公開していないため、地図上の収集車は時刻表から推定した位置です。',
     tgos: '内政部 TGOS：ジオコーディングサービス',
     tgosNote: '（台中市・高雄市・彰化県・雲林県の住所の座標変換）',
     updatedAt: (date: string) => `（${date} 更新）`,

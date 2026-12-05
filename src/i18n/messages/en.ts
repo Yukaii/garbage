@@ -126,6 +126,19 @@ export const en: Messages = {
     allStops: (count: number) => `All ${count}`,
   },
 
+  live: {
+    gps: 'Live GPS',
+    estimate: 'Estimated',
+    updated: (minutes: number) => (minutes < 1 ? 'just now' : `${minutes} min ago`),
+    headingTo: (stop: number) => `Heading to stop ${stop}`,
+    moving: 'On the move',
+    near: (place: string) => `Near ${place}`,
+    estimateNote: 'Estimated from the timetable, not live GPS',
+    liveNote: (agency: string, updated: string) => `GPS from ${agency} · ${updated}`,
+    agencies: { 'new-taipei': 'New Taipei EPD', taichung: 'Taichung EPB' },
+    viewTruckRoute: (route: string) => `View route ${route}`,
+  },
+
   stop: {
     arriveLeave: (arrive: string, leave: string) => `Arrives ${arrive} · Leaves ${leave}`,
     position: (stop: number, total: number) => `#${stop}/${total}`,
@@ -226,6 +239,11 @@ export const en: Messages = {
       changhua: 'Ministry of Environment, national garbage truck route search: Changhua County',
       yunlin: 'Ministry of Environment, national garbage truck route search: Yunlin County',
     },
+    liveSources: {
+      'new-taipei': 'New Taipei City open data: garbage truck positions (live GPS)',
+      taichung: 'Taichung City open data: garbage and recycling truck positions (live GPS)',
+    },
+    liveNote: "Other cities don't publish live truck positions; their trucks are placed on the map by the timetable, as estimates.",
     tgos: 'Ministry of the Interior TGOS: geocoding service',
     tgosNote: '(address coordinates for Taichung, Kaohsiung, Changhua and Yunlin)',
     updatedAt: (date: string) => `(updated ${date})`,

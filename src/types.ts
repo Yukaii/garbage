@@ -119,6 +119,11 @@ export interface UnifiedTrashCollectionPoint {
   route: string; // Route/Line name or ID
   carSeq?: string; // Car sequence (e.g., "第1車") - for Taipei
   team?: string; // Team/Squad name (e.g., "泉州分隊") - for Taipei
+  /**
+   * Which truck serves the stop, as the city's live GPS feed names it (src/live/feeds.ts):
+   * New Taipei's `lineid`, Taichung's normalised plate. Absent where there is no live feed.
+   */
+  vehicleKey?: string;
   arrivalTime: string; // Format: HHMM for internal use
   departureTime: string; // Format: HHMM for internal use
   longitude: string;

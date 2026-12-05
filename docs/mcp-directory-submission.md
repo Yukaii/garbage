@@ -24,7 +24,7 @@
 | LLM 導覽 | https://mcp.garbage.yukai.dev/llms.txt |
 | 原始碼 | https://github.com/Yukaii/garbage （MCP 原始碼在 `mcp/`） |
 | 授權 | MIT |
-| 伺服器版本 | `0.1.0` |
+| 伺服器版本 | `0.2.0` |
 | 支援縣市 | `taipei`（台北市）、`new-taipei`（新北市）、`taichung`（台中市）、`kaohsiung`（高雄市） |
 | 時區 | `Asia/Taipei`（所有時間皆為台北時間） |
 
@@ -166,7 +166,7 @@ mcp-publisher publish mcp/server.json
 
 - **每個 remote URL 只能掛在一個 server name 上。** 若 `https://mcp.garbage.yukai.dev/mcp` 已被別的名稱使用，發布會失敗。2026-10-19 檢查時，`dev.yukai/taipei-trash` 與 `taipei-trash`、`yukai` 關鍵字在 Registry 都查不到既有資料。
 - 純遠端（remote-only）伺服器**不需要** `packages`，也不需要 npm 上的 `mcpName` 驗證。
-- `description` 上限 100 字元；`mcp/server.json` 目前為 85 字元，與 server card 完全一致。
+- `description` 上限 100 字元；`mcp/server.json` 目前為 100 字元，與 server card 完全一致。
 - 發布新版本時，修改 `mcp/server.json` 的 `version`（並同步 `mcp/public/server-card.json` 與 `mcp/handler.ts` 的 `serverInfo.version`）後重新 publish。
 - 若要自動發布，可用 GitHub Actions OIDC（`mcp-publisher login github-oidc`）或 DNS 驗證 + `MCP_PRIVATE_KEY` secret（https://modelcontextprotocol.io/docs/.../github-actions）。
 
