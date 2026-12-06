@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import type { UnifiedTrashCollectionPoint } from '../../src/types';
-import { circleIntersectsBounds, findNearby, formatTime, haversineMeters, routeStops, searchPoints, taipeiIsoWeekday, toDto } from './query';
+import {
+  circleIntersectsBounds,
+  findNearby,
+  formatTime,
+  haversineMeters,
+  routeScheduleWindow,
+  routeStops,
+  searchPoints,
+  taipeiIsoWeekday,
+  toDto,
+} from './query';
 
 const pt = (over: Partial<UnifiedTrashCollectionPoint>): UnifiedTrashCollectionPoint => ({
   id: 'taipei-1',
@@ -55,8 +65,15 @@ describe('findNearby', () => {
 });
 
 describe('searchPoints', () => {
-  const points = [pt({ id: 'a' }), pt({ id: 'b', district: '信義區', village: '松隆里', location: '松隆路' })];
+  const points = [
+    pt({ id: 'a', location: '臺灣大道一段' }),
+    pt({ id: 'b', district: '信義區', village: '松隆里', location: '松隆路' }),
+  ];
   test('matches all terms across fields', () => expect(searchPoints(points, '信義 松隆', 10).map(p => p.id)).toEqual(['b']));
+  test('normalizes 臺 and 台 variants', () => {
+    expect(searchPoints(points, '台灣大道', 10).map(p => p.id)).toEqual(['a']);
+    expect(searchPoints(points, '臺灣大道', 10).map(p => p.id)).toEqual(['a']);
+  });
   test('empty query returns nothing', () => expect(searchPoints(points, '  ', 10)).toEqual([]));
 });
 
@@ -66,6 +83,48 @@ describe('routeStops', () => {
     const b = pt({ id: 'b', arrivalTime: '1815' });
     const other = pt({ id: 'c', route: 'B2' });
     expect(routeStops([a, b, other], a).map(s => s.id)).toEqual(['b', 'a']);
+  });
+
+  test('matches by vehicleKey to avoid cross-district collisions on shared route names', () => {
+    const a = pt({ id: 'a', source: 'new-taipei', district: '新店區', route: '路線1', vehicleKey: '231001', sequence: 2, arrivalTime: '1810' });
+    const b = pt({ id: 'b', source: 'new-taipei', district: '新店區', route: '路線1', vehicleKey: '231001', sequence: 1, arrivalTime: '1820' });
+    const otherDistrict = pt({ id: 'c', source: 'new-taipei', district: '鶯歌區', route: '路線1', vehicleKey: '239001', sequence: 1, arrivalTime: '1800' });
+    expect(routeStops([a, b, otherDistrict], a).map(s => s.id)).toEqual(['b', 'a']);
+  });
+
+  test('keeps cross-district stops for Hsinchu routes', () => {
+    const east = pt({ id: 'hc-1', source: 'hsinchu', city: '新竹市', district: '東區', route: '2-20關東', arrivalTime: '1700' });
+    const north = pt({ id: 'hc-2', source: 'hsinchu', city: '新竹市', district: '北區', route: '2-20關東', arrivalTime: '1710' });
+    expect(routeStops([east, north], east).map(s => s.id)).toEqual(['hc-1', 'hc-2']);
+  });
+});
+
+describe('routeScheduleWindow', () => {
+  const stops = Array.from({ length: 10 }, (_, i) =>
+    pt({
+      id: `s-${i}`,
+      source: 'hsinchu',
+      district: i === 5 ? '北區' : '東區',
+      route: 'R1',
+      arrivalTime: String(1800 + i).padStart(4, '0'),
+    }),
+  );
+
+  test('centers window around target stop when route exceeds limit and omits redundant district', () => {
+    const res = routeScheduleWindow(stops, stops[6]!, 4);
+    expect(res.totalStops).toBe(10);
+    expect(res.offset).toBe(4);
+    expect(res.hasMore).toBe(true);
+    expect(res.routeStops.map(s => s.id)).toEqual(['s-4', 's-5', 's-6', 's-7']);
+    expect(res.routeStops[0]!.district).toBeUndefined();
+    expect(res.routeStops[1]!.district).toBe('北區');
+  });
+
+  test('supports explicit offset pagination', () => {
+    const res = routeScheduleWindow(stops, stops[0]!, 4, 8);
+    expect(res.offset).toBe(8);
+    expect(res.hasMore).toBe(false);
+    expect(res.routeStops.map(s => s.id)).toEqual(['s-8', 's-9']);
   });
 });
 
@@ -92,5 +151,8 @@ describe('toDto schedule', () => {
   });
   test('servesToday is false when no type runs today', () => {
     expect(toDto(pt({ schedule: { garbage: [2, 4] } }), undefined, monday).servesToday).toBe(false);
+  });
+  test('drops empty weekday arrays from schedule', () => {
+    expect(toDto(pt({ schedule: { garbage: [1], foodscraps: [] } }), undefined, monday).schedule).toEqual({ garbage: [1] });
   });
 });

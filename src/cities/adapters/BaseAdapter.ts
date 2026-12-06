@@ -101,7 +101,9 @@ export abstract class CityDataAdapter<TSource = any> {
    * Helper: Standard fetch implementation for JSON endpoints
    */
   protected async fetchJson<T = any>(url: string): Promise<T> {
-    const response = await fetch(url.startsWith('/') ? dataBaseUrl + url : url);
+    const response = await fetch(url.startsWith('/') ? dataBaseUrl + url : url, {
+      signal: AbortSignal.timeout(15_000),
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }

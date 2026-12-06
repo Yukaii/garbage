@@ -1,5 +1,5 @@
 import { parseStreetBins, STREET_BINS_URL, type StreetBin } from '../../src/utils/streetBins';
-import { haversineMeters } from './query';
+import { circleIntersectsBounds, haversineMeters } from './query';
 
 const DATA_BASE_URL = process.env.DATA_BASE_URL ?? 'https://garbage.yukai.dev';
 const SITE = 'https://garbage.yukai.dev';
@@ -13,7 +13,9 @@ let cache: { expires: number; bins: Promise<StreetBin[]> } | undefined;
 /** The published bin file (refreshed weekly), cached for an hour per warm instance. */
 export function loadStreetBins(fetchImpl: typeof fetch = fetch): Promise<StreetBin[]> {
   if (cache && cache.expires > Date.now()) return cache.bins;
-  const bins = fetchImpl(`${DATA_BASE_URL}${STREET_BINS_URL}`).then(async res => {
+  const bins = fetchImpl(`${DATA_BASE_URL}${STREET_BINS_URL}`, {
+    signal: AbortSignal.timeout(15_000),
+  }).then(async res => {
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${STREET_BINS_URL}`);
     const rows = await res.json();
     if (!Array.isArray(rows)) throw new Error(`${STREET_BINS_URL} is not an array`);
@@ -31,9 +33,8 @@ export function resetBinCacheForTests(): void {
   cache = undefined;
 }
 
-export function inBinCoverage(lat: number, lng: number): boolean {
-  const b = BIN_COVERAGE;
-  return lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east;
+export function inBinCoverage(lat: number, lng: number, radiusMeters = 0): boolean {
+  return circleIntersectsBounds(lat, lng, radiusMeters, BIN_COVERAGE);
 }
 
 export interface StreetBinDto {

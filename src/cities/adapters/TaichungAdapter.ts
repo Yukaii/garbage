@@ -119,23 +119,20 @@ export class TaichungAdapter extends CityDataAdapter<TaichungTrashCollectionPoin
       const key = `${point.longitude},${point.latitude}|${point.route}|${point.arrivalTime}|${point.departureTime}`;
       const existing = merged.get(key);
       if (!existing) {
-        merged.set(key, { ...point, schedule: cloneSchedule(point.schedule) });
+        merged.set(key, point);
         continue;
       }
+      const nextSchedule: CollectionSchedule = { ...existing.schedule };
       for (const [type, days] of Object.entries(point.schedule ?? {}) as [keyof CollectionSchedule, number[]][]) {
-        const union = new Set([...(existing.schedule?.[type] ?? []), ...days]);
-        existing.schedule = { ...existing.schedule, [type]: [...union].sort((a, b) => a - b) };
+        const union = new Set([...(nextSchedule[type] ?? []), ...days]);
+        nextSchedule[type] = [...union].sort((a, b) => a - b);
       }
+      merged.set(key, { ...existing, schedule: nextSchedule });
     }
 
     console.log(`TaichungAdapter: ${unified.length} rows → ${merged.size} stops (all days)`);
     return Array.from(merged.values());
   }
-}
-
-function cloneSchedule(schedule: CollectionSchedule | undefined): CollectionSchedule | undefined {
-  if (!schedule) return undefined;
-  return Object.fromEntries(Object.entries(schedule).map(([type, days]) => [type, [...days]]));
 }
 
 /** Published rows carry compact weekday strings; data-branch rows one weekday and type each. */

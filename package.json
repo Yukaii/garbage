@@ -9,7 +9,7 @@
     "dump-data": "bash scripts/dump-data.sh",
     "indexnow": "bun scripts/indexnow.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun test src scripts",
+    "test": "bun test ./src ./scripts",
     "update-data": "bun scripts/data/update.ts",
     "icons": "bun scripts/generate-icons.ts",
     "lint": "biome lint",

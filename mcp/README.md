@@ -2,7 +2,7 @@
 
 Read-only [Model Context Protocol](https://modelcontextprotocol.io) server for the garbage-truck dataset powering [garbage.yukai.dev](https://garbage.yukai.dev). Built on `mcp-handler` 2.x and `@modelcontextprotocol/server` 2.x, exposing a single stateless Streamable HTTP endpoint supporting MCP protocol versions `2025-11-25`, `2025-06-18`, and `2025-03-26`.
 
-The server reuses the web app's city adapters (`../src/cities`), keeping field mappings identical across the site and MCP responses. Data is fetched from the published JSON files (`DATA_BASE_URL`, defaulting to `https://garbage.yukai.dev`) and cached in memory for one hour per warm instance. Cities load lazily on demand (note: Taichung's dataset is ~50 MB, taking ~1 s on cold load and ~400 MB RSS in memory).
+The server reuses the web app's city adapters (`../src/cities`), keeping field mappings identical across the site and MCP responses. Data is fetched from the published JSON files (`DATA_BASE_URL`, defaulting to `https://garbage.yukai.dev`) and cached in memory for one hour per warm instance. Cities load lazily on demand (Taichung's compacted dataset is ~8 MB raw / ~0.64 MB gzipped).
 
 ## Tools
 
@@ -10,14 +10,14 @@ The server reuses the web app's city adapters (`../src/cities`), keeping field m
 |---|---|
 | `list_cities` | List supported cities, their IDs, and geographic bounding boxes |
 | `find_nearby_points` | Find stops within 50–2,000 m of a coordinate, sorted nearest first |
-| `search_points` | Search stops in a city by district, village, road, or route keyword |
-| `get_schedule` | Retrieve a stop along with every stop on its route in arrival order |
+| `search_points` | Search stops in a city by district, village, road, or route keyword (`台`/`臺` normalized) |
+| `get_schedule` | Retrieve a stop along with stops on its route in order (paginated via `limit`/`offset`, centered on the target stop by default) |
 | `get_live_trucks` | Live truck positions for New Taipei or Taichung, optionally nearest a coordinate |
 | `find_street_bins` | Public trash cans (Taipei's pedestrian street bins and MRT/park venues) within 50–2,000 m of a coordinate, nearest first |
 
-All tools are annotated read-only and return `structuredContent` alongside a plain-text summary. All times are in `Asia/Taipei`.
+All tools are annotated read-only and return `structuredContent` alongside a compact plain-text summary. All times are in `Asia/Taipei`.
 
-For **New Taipei**, **Keelung**, **Taoyuan**, **Hsinchu City**, **Taichung**, **Changhua**, and **Yunlin** (whose published government data includes weekday schedules), each stop includes a weekly `schedule` (`collectionType` → ISO weekdays, `1`=Mon … `7`=Sun) and a `servesToday` boolean computed in Taiwan time. Taipei and Kaohsiung do not publish weekday schedules, so those fields are omitted. Unlike the web app's default "today only" view for Taichung, the MCP server loads adapters in `allDays` mode so agents can answer questions about any day of the week.
+Each stop includes a weekly `schedule` (`collectionType` → ISO weekdays, `1`=Mon … `7`=Sun) and a `servesToday` boolean computed in Taiwan time. **New Taipei**, **Keelung**, **Taoyuan**, **Hsinchu City**, **Taichung**, **Changhua**, and **Yunlin** carry per-stop weekday schedules from published government data; **Taipei** and **Kaohsiung** apply the citywide rule (no collection on Wednesday or Sunday). Unlike the web app's default "today only" view for Taichung, the MCP server loads adapters in `allDays` mode so agents can answer questions about any day of the week.
 
 ## Live truck positions (`/live/<city>`)
 
