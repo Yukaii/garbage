@@ -33,6 +33,8 @@ import { applyMapPalette, MAP_PALETTE } from './utils/mapPalette';
 import RouteTimeline, { isStopPassed, truckSummary } from './RouteTimeline';
 import { STATUS_COLORS, StatusLabel, StopHeadline } from './StopStatus';
 import { sharePoint, getPointIdFromUrl, clearPointFromUrl } from './utils/share';
+import { canAddToCalendar } from './utils/calendar';
+import { AddToCalendarButton, AddToCalendarPanel } from './AddToCalendar';
 import { track } from './utils/analytics';
 import { setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -113,6 +115,12 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
   const [isLocating, setIsLocating] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lng: number; lat: number } | null>(null);
   const [shareToast, setShareToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  // Calendar options on the stop card; closed again whenever another stop opens
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const popupId = popupInfo?.id;
+  useEffect(() => {
+    if (popupId !== undefined) setCalendarOpen(false);
+  }, [popupId]);
   const hasHandledSharedPoint = useRef(false);
   // Camera moves are dropped until MapLibre has mounted, so shared links wait for onLoad
   const [isMapReady, setIsMapReady] = useState(false);
@@ -1272,6 +1280,9 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                       <Star className="h-4 w-4" fill={isPointStarred ? 'currentColor' : 'none'} />
                     </button>
                   )}
+                  {canAddToCalendar(popupInfo) && (
+                    <AddToCalendarButton open={calendarOpen} onToggle={() => setCalendarOpen(open => !open)} />
+                  )}
                   <button
                     type="button"
                     onClick={() => handleShare(popupInfo)}
@@ -1282,6 +1293,14 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
                     <Share2 className="h-4 w-4" />
                   </button>
                 </div>
+                {calendarOpen && canAddToCalendar(popupInfo) && (
+                  <AddToCalendarPanel
+                    point={popupInfo}
+                    locationText={stopText.field(popupInfo, 'locations', popupInfo.location)}
+                    routeText={stopText.field(popupInfo, 'routes', popupInfo.route)}
+                    onDownloaded={() => setShareToast({ message: t.calendar.downloaded, type: 'success' })}
+                  />
+                )}
               </div>
             </div>
           </Popup>

@@ -184,6 +184,19 @@ export const en: Messages = {
     truckHeading: (truckStop: number, thisStop: number) => `Truck heading to stop ${truckStop} · this is stop ${thisStop}`,
   },
 
+  calendar: {
+    add: 'Add to calendar',
+    menuTitle: 'Weekly reminder',
+    google: 'Google Calendar',
+    ics: 'Apple / Outlook (.ics)',
+    hint: (minutes: number) => `The .ics file reminds you ${minutes} min before; Google Calendar uses your default notification.`,
+    eventTitle: (name: string) => `Garbage truck · ${name}`,
+    scheduleLine: (type: string, days: string) => `${type}: ${days}`,
+    route: (route: string) => `Route: ${route}`,
+    holidayNote: 'Collection may change on public holidays and Lunar New Year. Check your city’s environmental protection bureau for notices.',
+    downloaded: 'Calendar file downloaded',
+  },
+
   share: {
     copied: 'Link copied',
     copyFailed: "Couldn't copy the link",
@@ -281,7 +294,7 @@ export const en: Messages = {
       },
       {
         q: 'Does it work offline? Can it notify me when the truck is coming?',
-        a: "After you add the site to your home screen, city data is cached in the background, so stops and schedules work without a connection. You can star the stops you use for quick access. Arrival notifications aren't supported yet, though they may come in a future version.",
+        a: "After you add the site to your home screen, city data is cached in the background, so stops and schedules work without a connection. You can star the stops you use for quick access. For reminders, tap “Add to calendar” on a stop card to put its weekly collection times in Google Calendar or Apple / Outlook, and your phone’s calendar will remind you.",
       },
     ],
     authorsTitle: 'Author and contributors',

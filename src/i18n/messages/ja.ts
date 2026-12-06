@@ -181,6 +181,19 @@ export const ja: Messages = {
     truckHeading: (truckStop: number, thisStop: number) => `収集車は${truckStop}番目へ移動中・ここは${thisStop}番目`,
   },
 
+  calendar: {
+    add: 'カレンダーに追加',
+    menuTitle: '毎週のリマインダー',
+    google: 'Google カレンダー',
+    ics: 'Apple / Outlook（.ics）',
+    hint: (minutes: number) => `.ics は到着の ${minutes} 分前に通知します。Google カレンダーは既定の通知設定に従います。`,
+    eventTitle: (name: string) => `ゴミ収集車・${name}`,
+    scheduleLine: (type: string, days: string) => `${type}：${days}`,
+    route: (route: string) => `ルート：${route}`,
+    holidayNote: '祝日や旧正月は収集日程が変わることがあります。各市・県の環境保護局のお知らせをご確認ください。',
+    downloaded: 'カレンダーファイルをダウンロードしました',
+  },
+
   share: {
     copied: 'リンクをコピーしました',
     copyFailed: 'リンクをコピーできませんでした',
@@ -278,7 +291,7 @@ export const ja: Messages = {
       },
       {
         q: 'オフラインで使えますか？到着通知はありますか？',
-        a: 'ホーム画面に追加すると都市のデータがバックグラウンドで保存され、通信がなくても停留所と時刻表を確認できます。よく使う停留所はお気に入りに登録しておくと便利です。到着通知にはまだ対応していませんが、今後のバージョンで検討しています。',
+        a: 'ホーム画面に追加すると都市のデータがバックグラウンドで保存され、通信がなくても停留所と時刻表を確認できます。よく使う停留所はお気に入りに登録しておくと便利です。停留所カードの「カレンダーに追加」から毎週の収集時刻を Google カレンダーや Apple / Outlook に登録すれば、スマホのカレンダーが通知してくれます。',
       },
     ],
     authorsTitle: '作者とコントリビューター',
