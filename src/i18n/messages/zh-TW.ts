@@ -192,6 +192,20 @@ export const zhTW = {
     truckHeading: (truckStop: number, thisStop: number) => `車往第 ${truckStop} 站 · 這站是第 ${thisStop} 站`,
   },
 
+  /** Weekly reminders through the visitor's own calendar app (src/utils/calendar.ts) */
+  calendar: {
+    add: '加到行事曆',
+    menuTitle: '每週提醒',
+    google: 'Google 日曆',
+    ics: 'Apple / Outlook 行事曆（.ics）',
+    hint: (minutes: number) => `.ics 會在到達前 ${minutes} 分鐘提醒；Google 日曆依你的預設通知。`,
+    eventTitle: (name: string) => `垃圾車 · ${name}`,
+    scheduleLine: (type: string, days: string) => `${type}：${days}`,
+    route: (route: string) => `路線：${route}`,
+    holidayNote: '國定假日與春節期間可能調整收運，請以各縣市環保局公告為準。',
+    downloaded: '已下載行事曆檔案',
+  },
+
   share: {
     copied: '已複製站點連結',
     copyFailed: '無法複製連結',
@@ -276,7 +290,7 @@ export const zhTW = {
       },
       {
         q: '支援離線查看或到站通知嗎？',
-        a: '將網站「加到手機主畫面」後，系統會在背景自動快取縣市資料，即使沒有網路也能查看停靠點與時刻表。你也可以把常用站點加入「收藏」方便快速查閱；目前尚未支援到站通知，後續版本將再評估。',
+        a: '將網站「加到手機主畫面」後，系統會在背景自動快取縣市資料，即使沒有網路也能查看停靠點與時刻表。你也可以把常用站點加入「收藏」方便快速查閱；在站點卡片點「加到行事曆」，即可把每週收運時間加入 Google 日曆或 Apple / Outlook 行事曆，由手機行事曆提醒你。',
       },
     ],
     authorsTitle: '作者與貢獻者',

@@ -181,6 +181,19 @@ export const ko: Messages = {
     truckHeading: (truckStop: number, thisStop: number) => `쓰레기차 ${truckStop}번으로 이동 중 · 여기는 ${thisStop}번`,
   },
 
+  calendar: {
+    add: '캘린더에 추가',
+    menuTitle: '매주 알림',
+    google: 'Google 캘린더',
+    ics: 'Apple / Outlook (.ics)',
+    hint: (minutes: number) => `.ics 파일은 도착 ${minutes}분 전에 알려 줘요. Google 캘린더는 기본 알림 설정을 따라요.`,
+    eventTitle: (name: string) => `쓰레기차 · ${name}`,
+    scheduleLine: (type: string, days: string) => `${type}: ${days}`,
+    route: (route: string) => `노선: ${route}`,
+    holidayNote: '공휴일과 설 연휴에는 수거 일정이 바뀔 수 있어요. 각 시·현 환경보호국 공지를 확인하세요.',
+    downloaded: '캘린더 파일을 내려받았어요',
+  },
+
   share: {
     copied: '링크를 복사했어요',
     copyFailed: '링크를 복사하지 못했어요',
@@ -278,7 +291,7 @@ export const ko: Messages = {
       },
       {
         q: '오프라인에서도 되나요? 도착 알림이 있나요?',
-        a: '홈 화면에 추가하면 도시 데이터가 백그라운드에서 저장되어, 인터넷 없이도 정류장과 시간표를 볼 수 있어요. 자주 가는 정류장은 즐겨찾기에 추가해 두면 편해요. 도착 알림은 아직 지원하지 않으며, 향후 버전에서 추가를 검토할 예정이에요.',
+        a: '홈 화면에 추가하면 도시 데이터가 백그라운드에서 저장되어, 인터넷 없이도 정류장과 시간표를 볼 수 있어요. 자주 가는 정류장은 즐겨찾기에 추가해 두면 편해요. 정류장 카드에서 「캘린더에 추가」를 누르면 매주 수거 시간을 Google 캘린더나 Apple / Outlook 캘린더에 넣어 휴대폰 캘린더로 알림을 받을 수 있어요.',
       },
     ],
     authorsTitle: '만든 사람과 기여자',
