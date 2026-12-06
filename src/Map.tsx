@@ -1520,7 +1520,7 @@ export default function MapComponent({ points, darkMode, onMapLoaded, selectedRo
             </button>
           </div>
           {/* List */}
-          <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5">
+          <div className="flex-1 space-y-1.5 overflow-y-auto px-2.5 pt-2.5 pb-[calc(0.625rem+var(--safe-bottom))] md:pb-2.5">
             {starredPoints.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <Star className="mb-3 h-10 w-10 text-neutral-300 dark:text-neutral-700" />

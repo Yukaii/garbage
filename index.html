@@ -10,8 +10,9 @@
     <meta name="application-name" content="垃圾車地圖" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="垃圾車地圖" />
     <link rel="canonical" href="https://garbage.yukai.dev/" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable site guide" />
@@ -126,7 +127,7 @@
   <body>
     <div id="root">
       <div class="flex min-h-screen w-full flex-col bg-white dark:bg-neutral-950">
-        <header class="sticky top-0 z-50 border-b border-neutral-200/80 bg-white/95 dark:border-neutral-800/80 dark:bg-neutral-950/90" style="padding-top: max(0.25rem, env(safe-area-inset-top)); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);">
+        <header class="sticky top-0 z-50 border-b border-neutral-200/80 bg-white dark:border-neutral-800/80 dark:bg-neutral-950" style="padding-top: max(0.25rem, var(--pwa-top-inset, env(safe-area-inset-top, 0px))); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);">
           <div class="flex h-14 items-center justify-between gap-3 px-4 md:px-6">
             <div class="flex items-center gap-2.5">
               <span class="inline-block h-[26px] w-[26px] shrink-0 rounded-md bg-neutral-100 dark:bg-neutral-900" aria-hidden="true"></span>

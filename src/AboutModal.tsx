@@ -114,7 +114,7 @@ export default function AboutModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 pr-[max(1rem,var(--safe-right))] pl-[max(1rem,var(--safe-left))] pt-[calc(1.5rem+var(--pwa-top-inset))] pb-[calc(1.5rem+var(--safe-bottom))] backdrop-blur-sm"
       role="presentation"
       onClick={handleBackdropClick}
     >
