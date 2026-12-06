@@ -39,7 +39,7 @@ export function parseStreetBins(rows: StreetBinRow[]): StreetBin[] {
   rows.forEach((row, id) => {
     const lng = Number(row.經度);
     const lat = Number(row.緯度);
-    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+    if (!Number.isFinite(lng) || !Number.isFinite(lat) || lng === 0 || lat === 0) return;
     const note = row.備註?.trim() ?? '';
     const count = row.kind === 'venue' ? Number(note.match(/(\d+)\s*處/)?.[1]) : Number.NaN;
     bins.push({

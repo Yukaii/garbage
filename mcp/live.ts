@@ -17,14 +17,52 @@ const ERROR_CACHE = 'public, max-age=10, s-maxage=10';
 /** Warm instances share one upstream request per city per 20 s (the CDN usually answers first). */
 const MEMORY_TTL_MS = 20_000;
 const memory = new Map<LiveCity, { at: number; feed: Promise<LiveFeed> }>();
+const mcpMemory = new Map<LiveCity, { at: number; feed: Promise<LiveFeed> }>();
 
-/** One city's feed, shared by the /live endpoint and the get_live_trucks MCP tool. */
+const LIVE_PROXY_BASE = (
+  process.env.LIVE_API_URL ?? (process.env.VERCEL === '1' ? 'https://mcp.garbage.yukai.dev' : '')
+).replace(/\/$/, '');
+
+/** One city's feed directly from upstream, cached per warm instance (used by /live/<city>). */
 export function cachedFeed(city: LiveCity, fetchImpl: typeof fetch = fetch, now = Date.now()): Promise<LiveFeed> {
   const hit = memory.get(city);
   if (hit && now - hit.at < MEMORY_TTL_MS) return hit.feed;
   const feed = fetchLiveFeed(city, fetchImpl, now);
   memory.set(city, { at: now, feed });
   feed.catch(() => memory.delete(city));
+  return feed;
+}
+
+async function fetchViaCdnProxy(city: LiveCity, baseUrl: string, fetchImpl: typeof fetch): Promise<LiveFeed> {
+  const response = await fetchImpl(`${baseUrl}/live/${city}`, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) throw new Error(`CDN live proxy returned HTTP ${response.status}`);
+  const body = (await response.json()) as Partial<LiveFeed>;
+  if (body?.city !== city || typeof body.fetchedAt !== 'string' || !Array.isArray(body.trucks)) {
+    throw new Error('CDN live proxy returned invalid feed shape');
+  }
+  return body as LiveFeed;
+}
+
+/**
+ * Live feed for the get_live_trucks MCP tool.
+ * In production on Vercel, reads through /live/<city> to share the 30 s CDN cache with the web map
+ * (avoiding duplicate upstream round-trips), falling back to direct fetch if the proxy fails.
+ */
+export function cachedLiveForMcp(
+  city: LiveCity,
+  fetchImpl: typeof fetch = fetch,
+  now = Date.now(),
+  proxyBase = LIVE_PROXY_BASE,
+): Promise<LiveFeed> {
+  if (!proxyBase) return cachedFeed(city, fetchImpl, now);
+  const hit = mcpMemory.get(city);
+  if (hit && now - hit.at < MEMORY_TTL_MS) return hit.feed;
+  const feed = fetchViaCdnProxy(city, proxyBase, fetchImpl).catch(() => cachedFeed(city, fetchImpl, now));
+  mcpMemory.set(city, { at: now, feed });
+  feed.catch(() => mcpMemory.delete(city));
   return feed;
 }
 
@@ -55,6 +93,7 @@ export async function handleLive(request: Request, fetchImpl: typeof fetch = fet
 /** Test hook: forget cached feeds between cases. */
 export function clearLiveCache(): void {
   memory.clear();
+  mcpMemory.clear();
 }
 
 const handler = (request: Request) => handleLive(request);

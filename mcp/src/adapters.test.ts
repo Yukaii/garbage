@@ -33,9 +33,9 @@ const tc = (over: Partial<TaichungTrashCollectionPoint>): TaichungTrashCollectio
 describe('NewTaipeiAdapter schedule', () => {
   const adapter = new NewTaipeiAdapter();
 
-  test('reads the compact day fields', () => {
+  test('reads the compact day fields and omits empty types', () => {
     const p = adapter.mapToUnified(ntpc({ garbageDays: '12456', recyclingDays: '14', foodscrapsDays: '' }));
-    expect(p.schedule).toEqual({ garbage: [1, 2, 4, 5, 6], recycling: [1, 4], foodscraps: [] });
+    expect(p.schedule).toEqual({ garbage: [1, 2, 4, 5, 6], recycling: [1, 4] });
   });
 
   test('falls back to the raw per-day flags (data published before the trim change)', () => {

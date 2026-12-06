@@ -4,11 +4,10 @@ import { registerTools } from './src/server';
 const mcp = createMcpHandler(registerTools, {
   serverInfo: { name: 'dev.yukai/taipei-trash', version: '0.3.0' },
   instructions:
-    'Garbage-truck collection points and arrival times for Taipei, New Taipei, Taichung and Kaohsiung. ' +
-    'Use find_nearby_points with coordinates, or search_points with a district/road name, then get_schedule for a full route. ' +
-    'For where a truck is right now (New Taipei and Taichung only), use get_live_trucks. ' +
-    'For a public trash can nearby (Taipei only), use find_street_bins. ' +
-    'Times are Asia/Taipei local time.',
+    'Garbage-truck stops and schedules for 9 Taiwan cities (Taipei, New Taipei, Keelung, Taoyuan, Hsinchu City, Taichung, Kaohsiung, Changhua, Yunlin). ' +
+    'Use find_nearby_points with coordinates or search_points with a district/road name, then get_schedule for a route. ' +
+    'Use get_live_trucks for real-time GPS (New Taipei, Taichung only) and find_street_bins for public trash cans (Taipei only). ' +
+    'All times are Asia/Taipei.',
 });
 
 // MCP spec: validate Origin on HTTP transports. Native clients send none; browser

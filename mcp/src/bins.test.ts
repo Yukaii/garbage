@@ -32,9 +32,11 @@ describe('findNearbyBins', () => {
   });
 });
 
-test('coverage is Taipei only', () => {
+test('coverage is Taipei only and accounts for search radius', () => {
   expect(inBinCoverage(25.0413, 121.5168)).toBe(true);
   expect(inBinCoverage(22.6273, 120.3014)).toBe(false);
+  expect(inBinCoverage(25.03, 121.445, 0)).toBe(false);
+  expect(inBinCoverage(25.03, 121.445, 2000)).toBe(true);
 });
 
 test('loadStreetBins caches, and drops a failed load so the next call retries', async () => {

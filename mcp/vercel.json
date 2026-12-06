@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "ignoreCommand": "node scripts/should-build.mjs",
+  "regions": ["hkg1"],
   "functions": {
     "api/mcp.js": {
       "maxDuration": 60

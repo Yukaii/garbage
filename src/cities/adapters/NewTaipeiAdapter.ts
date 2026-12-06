@@ -17,8 +17,12 @@ function buildSchedule(point: NewTaipeiTrashCollectionPoint): CollectionSchedule
   const garbage = parseDays(point.garbageDays, point, 'garbage');
   const recycling = parseDays(point.recyclingDays, point, 'recycling');
   const foodscraps = parseDays(point.foodscrapsDays, point, 'foodscraps');
-  if (!garbage && !recycling && !foodscraps) return undefined;
-  return { ...(garbage && { garbage }), ...(recycling && { recycling }), ...(foodscraps && { foodscraps }) };
+  const schedule: CollectionSchedule = {
+    ...(garbage?.length ? { garbage } : {}),
+    ...(recycling?.length ? { recycling } : {}),
+    ...(foodscraps?.length ? { foodscraps } : {}),
+  };
+  return Object.keys(schedule).length > 0 ? schedule : undefined;
 }
 
 /**
