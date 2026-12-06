@@ -15,7 +15,9 @@ const tables = buildTables(
   ],
   [
     { zh: '臺北市士林區', en: 'Shilin Dist., Taipei City' },
+    { zh: '基隆市安樂區', en: 'Anle Dist., Keelung City' },
     { zh: '桃園市中壢區', en: 'Zhongli Dist., Taoyuan City' },
+    { zh: '新竹市香山區', en: 'Xiangshan Dist., Hsinchu City' },
   ],
 );
 
@@ -25,7 +27,11 @@ test('addresses follow Chunghwa Post order, smallest unit first', () => {
   expect(translateLocation('天母西路10號〈地下室旁〉', tables).en).toBe('No. 10, Tianmu W. Rd. 〈地下室旁〉');
   expect(translateLocation('中山北路二段168巷口', tables).en).toBe('At the entrance of Ln. 168, Sec. 2, Zhongshan N. Rd.');
   expect(translateLocation('桃園市中壢區民權路10號', tables).en).toBe('No. 10, Minquan Rd.');
+  expect(translateLocation('基隆市安樂區民權路10號', tables).en).toBe('No. 10, Minquan Rd.');
+  expect(translateLocation('新竹市香山區民權路10號', tables).en).toBe('No. 10, Minquan Rd.');
   expect(tables.districts.get('中壢區')).toBe('Zhongli Dist.');
+  expect(tables.districts.get('安樂區')).toBe('Anle Dist.');
+  expect(tables.districts.get('香山區')).toBe('Xiangshan Dist.');
 });
 
 test('base road names are derived from section-only rows', () => {

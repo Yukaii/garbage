@@ -20,6 +20,18 @@ import {
   type TaoyuanRawRoute,
   type TaoyuanRawStop,
 } from './taoyuan';
+import {
+  normalizeHsinchuPoints,
+  parseHsinchuDays,
+  parseHsinchuTimeRange,
+  type HsinchuRawPoint,
+} from './hsinchu';
+import {
+  normalizeKeelungRoutes,
+  parseKeelungRecyclingDays,
+  resolveKeelungDistrict,
+  type KeelungRawRoute,
+} from './keelung';
 import { validateRecords } from './validate';
 
 describe('expandTaichung', () => {
@@ -296,5 +308,222 @@ describe('taoyuan helpers', () => {
 
     // Blank time is skipped
     expect(normalizeTaoyuanStop(baseRoute, { ...baseStop, arrive_time: '' })).toBeNull();
+  });
+});
+
+describe('hsinchu helpers', () => {
+  test('parseHsinchuDays maps Sunday 0 to ISO 7 and deduplicates/sorts digits', () => {
+    expect(parseHsinchuDays('1,2,4,5,6')).toBe('12456');
+    expect(parseHsinchuDays('0')).toBe('7');
+    expect(parseHsinchuDays('6,0,1')).toBe('167');
+    expect(parseHsinchuDays('')).toBe('');
+  });
+
+  test('parseHsinchuTimeRange parses HH:MM~HH:MM and falls back to +5 min when end is absent', () => {
+    expect(parseHsinchuTimeRange('12:46~12:47')).toEqual({ arrivalTime: '1246', departureTime: '1247' });
+    expect(parseHsinchuTimeRange('18:30')).toEqual({ arrivalTime: '1830', departureTime: '1835' });
+    expect(parseHsinchuTimeRange('')).toBeNull();
+  });
+
+  test('normalizeHsinchuPoints maps districts, infers district=-1 from route majority, and skips invalid rows', () => {
+    const raw: HsinchuRawPoint[] = [
+      {
+        routeId: '214',
+        routeName: '6-4新光食品路(主、晚上)',
+        pointId: '3234',
+        pointName: '高峰路536巷與高峰路口',
+        address: '高峰路536巷（番仔嶺小吃）',
+        district: '-1',
+        seq: '23',
+        time: '19:11~19:12',
+        trashDay: '1,2,4,5,6',
+        recycleDay: '1,5',
+        lon: '120.9852',
+        lat: '24.77519',
+      },
+      {
+        routeId: '214',
+        routeName: '6-4新光食品路(主、晚上)',
+        pointId: '3200',
+        pointName: '食品路100號',
+        district: '2',
+        seq: '1',
+        time: '18:30~18:35',
+        trashDay: '1,2,4,5,6',
+        recycleDay: '1,5',
+        lon: '120.972',
+        lat: '24.795',
+      },
+      {
+        routeId: '300',
+        routeName: '5-18週日清五班',
+        pointId: '9001',
+        pointName: '牛埔路331號',
+        district: '3',
+        seq: '2',
+        time: '19:53~19:55',
+        trashDay: '0',
+        recycleDay: '',
+        lon: '120.9445',
+        lat: '24.7984',
+      },
+      {
+        routeId: '999',
+        routeName: '無效路線',
+        pointId: '9999',
+        pointName: '無時間站點',
+        district: '1',
+        seq: '1',
+        time: '',
+        lon: '120.96',
+        lat: '24.81',
+      },
+    ];
+
+    const result = normalizeHsinchuPoints(raw);
+    expect(result.routeCount).toBe(2);
+    expect(result.districtCount).toBe(2);
+    expect(result.skippedCount).toBe(1);
+    expect(result.records).toEqual([
+      {
+        district: '東區',
+        routeId: '214',
+        route: '6-4新光食品路(主、晚上)',
+        pointId: '3200',
+        seq: 1,
+        location: '食品路100號',
+        arrivalTime: '1830',
+        departureTime: '1835',
+        longitude: '120.972',
+        latitude: '24.795',
+        garbageDays: '12456',
+        recyclingDays: '15',
+        foodscrapsDays: '12456',
+      },
+      {
+        district: '東區',
+        routeId: '214',
+        route: '6-4新光食品路(主、晚上)',
+        pointId: '3234',
+        seq: 23,
+        location: '高峰路536巷與高峰路口',
+        arrivalTime: '1911',
+        departureTime: '1912',
+        longitude: '120.9852',
+        latitude: '24.77519',
+        garbageDays: '12456',
+        recyclingDays: '15',
+        foodscrapsDays: '12456',
+      },
+      {
+        district: '香山區',
+        routeId: '300',
+        route: '5-18週日清五班',
+        pointId: '9001',
+        seq: 2,
+        location: '牛埔路331號',
+        arrivalTime: '1953',
+        departureTime: '1955',
+        longitude: '120.9445',
+        latitude: '24.7984',
+        garbageDays: '7',
+        foodscrapsDays: '7',
+      },
+    ]);
+  });
+});
+
+describe('keelung helpers', () => {
+  test('resolveKeelungDistrict maps postal codes and falls back to routeName', () => {
+    expect(resolveKeelungDistrict(205, '1-1暖暖區八堵路185巷95號')).toBe('暖暖區');
+    expect(resolveKeelungDistrict(undefined, '14-1仁愛區精一路口')).toBe('仁愛區');
+    expect(resolveKeelungDistrict(999, '未知路線')).toBe('');
+  });
+
+  test('parseKeelungRecyclingDays handles explicit digits, district-split, and period-split rules', () => {
+    expect(parseKeelungRecyclingDays('2,4,6', '星期一、五', '暖暖區', '1747')).toBe('246');
+    expect(parseKeelungRecyclingDays('', '星期二、四、六', '暖暖區', '1947')).toBe('246');
+    expect(
+      parseKeelungRecyclingDays('', '信義區 星期一、五、六；中正區 星期一、四、五', '信義區', '2000'),
+    ).toBe('156');
+    expect(
+      parseKeelungRecyclingDays('', '信義區 星期一、五、六；中正區 星期一、四、五', '中正區', '1720'),
+    ).toBe('145');
+    expect(
+      parseKeelungRecyclingDays('', '星期二、四、六 (下午)；星期一、五 (晚上)', '仁愛區', '1445'),
+    ).toBe('246');
+    expect(
+      parseKeelungRecyclingDays('', '星期二、四、六 (下午)；星期一、五 (晚上)', '仁愛區', '1943'),
+    ).toBe('15');
+  });
+
+  test('normalizeKeelungRoutes normalizes enabled routes and skips disabled routes', () => {
+    const routes: KeelungRawRoute[] = [
+      {
+        _id: 'r1',
+        routeName: '1-2暖暖區金華街120號',
+        area: 205,
+        dutyDay: '1,2,4,5,6',
+        recycleDay: '',
+        recycleTime: '星期二、四、六',
+        estimatedTime: ['19:47', '20:40'],
+        state: 'enabled',
+        stopList: [
+          {
+            stopId: 's1',
+            sequence: 1,
+            estimatedArrivalTime: '19:47',
+            estimatedDepartureTime: '19:50',
+            stopName: '金華街120號',
+            location: { type: 'Point', coordinates: [121.7252, 25.10089] },
+          },
+          {
+            stopId: 's2',
+            sequence: 2,
+            estimatedArrivalTime: '',
+            stopName: '缺時間站',
+            location: { type: 'Point', coordinates: [121.726, 25.101] },
+          },
+        ],
+      },
+      {
+        _id: 'r2',
+        routeName: '停用路線',
+        area: 200,
+        dutyDay: '1,2,4,5,6',
+        state: 'disabled',
+        stopList: [
+          {
+            stopId: 's3',
+            sequence: 1,
+            estimatedArrivalTime: '18:00',
+            stopName: '愛五路1號',
+            location: { type: 'Point', coordinates: [121.74, 25.13] },
+          },
+        ],
+      },
+    ];
+
+    const result = normalizeKeelungRoutes(routes);
+    expect(result.routeCount).toBe(1);
+    expect(result.districtCount).toBe(1);
+    expect(result.skippedCount).toBe(1);
+    expect(result.records).toEqual([
+      {
+        district: '暖暖區',
+        routeId: 'r1',
+        route: '1-2暖暖區金華街120號',
+        stopId: 's1',
+        seq: 1,
+        location: '金華街120號',
+        arrivalTime: '1947',
+        departureTime: '1950',
+        longitude: '121.7252',
+        latitude: '25.10089',
+        garbageDays: '12456',
+        recyclingDays: '246',
+        foodscrapsDays: '12456',
+      },
+    ]);
   });
 });

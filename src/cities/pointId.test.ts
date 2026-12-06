@@ -2,8 +2,16 @@ import { describe, expect, test } from 'bun:test';
 import { ensureUniqueIds, legacyIdCity, stablePointId } from './pointId';
 import { TaipeiAdapter } from './adapters/TaipeiAdapter';
 import { NewTaipeiAdapter } from './adapters/NewTaipeiAdapter';
+import { KeelungAdapter } from './adapters/KeelungAdapter';
 import { TaoyuanAdapter } from './adapters/TaoyuanAdapter';
-import type { NewTaipeiTrashCollectionPoint, TaipeiTrashCollectionPoint, TaoyuanTrashCollectionPoint } from '../types';
+import { HsinchuAdapter } from './adapters/HsinchuAdapter';
+import type {
+  HsinchuTrashCollectionPoint,
+  KeelungTrashCollectionPoint,
+  NewTaipeiTrashCollectionPoint,
+  TaipeiTrashCollectionPoint,
+  TaoyuanTrashCollectionPoint,
+} from '../types';
 
 describe('stablePointId', () => {
   // These IDs are stored in users' browsers and in shared links. If this test fails,
@@ -69,6 +77,56 @@ describe('IDs survive upstream renumbering', () => {
     expect(first.id).toBe(renumbered.id);
     expect(first.id.startsWith('taoyuan-')).toBe(true);
     expect(renumbered.sequence).toBe(5);
+  });
+
+  test('Hsinchu ignores seq, pointId, and routeId', () => {
+    const adapter = new HsinchuAdapter();
+    const row = (over: Partial<HsinchuTrashCollectionPoint>): HsinchuTrashCollectionPoint => ({
+      district: '香山區',
+      routeId: '161',
+      route: '5-3頂埔牛埔路口(次、下午)',
+      pointId: '427',
+      seq: 16,
+      location: '牛埔路349巷',
+      arrivalTime: '1246',
+      departureTime: '1247',
+      longitude: '120.9441',
+      latitude: '24.79765',
+      garbageDays: '12456',
+      recyclingDays: '15',
+      foodscrapsDays: '12456',
+      ...over,
+    });
+    const first = adapter.mapToUnified(row({}));
+    const renumbered = adapter.mapToUnified(row({ seq: 20, pointId: '99999', routeId: '888' }));
+    expect(first.id).toBe(renumbered.id);
+    expect(first.id.startsWith('hsinchu-')).toBe(true);
+    expect(renumbered.sequence).toBe(20);
+  });
+
+  test('Keelung ignores seq, stopId, and routeId', () => {
+    const adapter = new KeelungAdapter();
+    const row = (over: Partial<KeelungTrashCollectionPoint>): KeelungTrashCollectionPoint => ({
+      district: '暖暖區',
+      routeId: '65fab3f3d8d36e9688b82f69',
+      route: '1-1暖暖區八堵路185巷95號',
+      stopId: '65f15b315e1fc1c5020f61be',
+      seq: 1,
+      location: '八堵路185巷95號',
+      arrivalTime: '1747',
+      departureTime: '1750',
+      longitude: '121.7252',
+      latitude: '25.10089',
+      garbageDays: '12456',
+      recyclingDays: '246',
+      foodscrapsDays: '12456',
+      ...over,
+    });
+    const first = adapter.mapToUnified(row({}));
+    const renumbered = adapter.mapToUnified(row({ seq: 4, stopId: 'new-stop', routeId: 'new-route' }));
+    expect(first.id).toBe(renumbered.id);
+    expect(first.id.startsWith('keelung-')).toBe(true);
+    expect(renumbered.sequence).toBe(4);
   });
 });
 

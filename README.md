@@ -4,9 +4,9 @@
 [![MCP server](https://img.shields.io/badge/MCP-mcp.garbage.yukai.dev-111827)](https://mcp.garbage.yukai.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-即時查詢**台北市、新北市、桃園市、台中市、高雄市、彰化縣、雲林縣**的垃圾車與資源回收車停靠點、清運路線與預計抵達時間。支援手機主畫面安裝（PWA）與離線瀏覽，讓你不用再盲目追著垃圾車跑。
+即時查詢**台北市、新北市、基隆市、桃園市、新竹市、台中市、高雄市、彰化縣、雲林縣**的垃圾車與資源回收車停靠點、清運路線與預計抵達時間。支援手機主畫面安裝（PWA）與離線瀏覽，讓你不用再盲目追著垃圾車跑。
 
-**Find out when the garbage truck reaches your street.** An interactive map of garbage and recycling truck stops, routes, and arrival times for Taipei, New Taipei, Taoyuan, Taichung, Kaohsiung, Changhua, and Yunlin — built for mobile, installable as an app, and offline-ready.
+**Find out when the garbage truck reaches your street.** An interactive map of garbage and recycling truck stops, routes, and arrival times for Taipei, New Taipei, Keelung, Taoyuan, Hsinchu City, Taichung, Kaohsiung, Changhua, and Yunlin — built for mobile, installable as an app, and offline-ready.
 
 **👉 [https://garbage.yukai.dev](https://garbage.yukai.dev)**
 
@@ -27,7 +27,9 @@
 |---|---|---|
 | 台北市 Taipei | [台北市資料大平臺 (data.taipei)](https://data.taipei) | – |
 | 新北市 New Taipei | [新北市政府資料開放平臺 (data.ntpc.gov.tw)](https://data.ntpc.gov.tw) | ✅ 一般垃圾 / 資源回收 / 廚餘 |
+| 基隆市 Keelung | [基隆市環境保護局・基隆垃圾車來了 (green-cycle.klcg.gov.tw)](https://green-cycle.klcg.gov.tw/) | ✅ 一般垃圾 / 資源回收 / 廚餘 |
 | 桃園市 Taoyuan | [桃園市政府環境管理處・垃圾清運路線即時查詢系統 (route.tyoem.gov.tw)](https://route.tyoem.gov.tw/) | ✅ 一般垃圾 / 資源回收 / 廚餘 |
+| 新竹市 Hsinchu City | [新竹市環境保護局・新竹市清運車便民查詢網 (7966.hccg.gov.tw)](https://7966.hccg.gov.tw/) | ✅ 一般垃圾 / 資源回收 / 廚餘 |
 | 台中市 Taichung | [臺中市政府資料開放平臺](https://data.gov.tw/dataset/84004)（經 [TGOS](https://www.tgos.tw/) 地理編碼） | ✅ 一般垃圾 / 資源回收 |
 | 高雄市 Kaohsiung | [高雄市政府資料開放平臺 (data.kcg.gov.tw)](https://data.kcg.gov.tw)（經 [TGOS](https://www.tgos.tw/) 地理編碼） | – |
 | 彰化縣 Changhua | [環境部環境管理署・全國垃圾車清運路線查詢網 (hwms.moenv.gov.tw)](https://hwms.moenv.gov.tw/dispPageBox/route/routeCP.aspx?ddsPageID=ROUTE)（經 [TGOS](https://www.tgos.tw/) 地理編碼） | ✅ 一般垃圾 / 資源回收 / 廚餘 |

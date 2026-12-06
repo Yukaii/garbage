@@ -1,7 +1,9 @@
 import type { CityDataAdapter } from './adapters/BaseAdapter';
 import { TaipeiAdapter } from './adapters/TaipeiAdapter';
 import { NewTaipeiAdapter } from './adapters/NewTaipeiAdapter';
+import { KeelungAdapter } from './adapters/KeelungAdapter';
 import { TaoyuanAdapter } from './adapters/TaoyuanAdapter';
+import { HsinchuAdapter } from './adapters/HsinchuAdapter';
 import { TaichungAdapter } from './adapters/TaichungAdapter';
 import { KaohsiungAdapter } from './adapters/KaohsiungAdapter';
 import { ChanghuaAdapter } from './adapters/ChanghuaAdapter';
@@ -11,7 +13,16 @@ import { YunlinAdapter } from './adapters/YunlinAdapter';
  * City identifier type
  * Add new city IDs here when expanding support
  */
-export type City = 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
+export type City =
+  | 'taipei'
+  | 'new-taipei'
+  | 'keelung'
+  | 'taoyuan'
+  | 'hsinchu'
+  | 'taichung'
+  | 'kaohsiung'
+  | 'changhua'
+  | 'yunlin';
 
 /**
  * Central registry of all supported cities
@@ -31,7 +42,9 @@ class CityRegistry {
     // Register all city adapters
     this.register(new TaipeiAdapter());
     this.register(new NewTaipeiAdapter());
+    this.register(new KeelungAdapter());
     this.register(new TaoyuanAdapter());
+    this.register(new HsinchuAdapter());
     this.register(new TaichungAdapter());
     this.register(new KaohsiungAdapter());
     this.register(new ChanghuaAdapter());

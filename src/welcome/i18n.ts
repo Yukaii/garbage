@@ -52,6 +52,23 @@ export const WELCOME_CITIES: readonly WelcomeCityMeta[] = [
     accent: 'sky',
   },
   {
+    id: 'keelung',
+    zhName: '基隆市',
+    names: {
+      'zh-TW': '基隆市',
+      en: 'Keelung City',
+      ja: '基隆市',
+      ko: '지룽시',
+    },
+    note: {
+      'zh-TW': '一般袋即可・週三週日停收',
+      en: 'Regular bags OK · Off Wed & Sun',
+      ja: '普通の袋でOK・水日お休み',
+      ko: '일반 봉투 가능 · 수·일 휴무',
+    },
+    accent: 'cyan',
+  },
+  {
     id: 'taoyuan',
     zhName: '桃園市',
     names: {
@@ -67,6 +84,23 @@ export const WELCOME_CITIES: readonly WelcomeCityMeta[] = [
       ko: '일반 봉투 가능 · 대부분 수·일 휴무',
     },
     accent: 'rose',
+  },
+  {
+    id: 'hsinchu',
+    zhName: '新竹市',
+    names: {
+      'zh-TW': '新竹市',
+      en: 'Hsinchu City',
+      ja: '新竹市',
+      ko: '신주시',
+    },
+    note: {
+      'zh-TW': '一般袋即可・各路線收運日不同',
+      en: 'Regular bags OK · Days vary by route',
+      ja: '普通の袋でOK・路線ごとに曜日別',
+      ko: '일반 봉투 가능 · 노선별 요일 다름',
+    },
+    accent: 'violet',
   },
   {
     id: 'taichung',
@@ -240,7 +274,7 @@ export const COPY: Record<Locale, WelcomeCopy> = {
     meta: {
       title: '追垃圾車攻略｜台灣垃圾車地圖',
       description:
-        '傍晚聽見〈給愛麗絲〉或〈少女的祈禱〉，台灣街頭最道地的日常小遊戲開跑！用垃圾車地圖查詢台北、新北、桃園、台中、高雄、彰化、雲林的停靠點與預計到站時間。',
+        '傍晚聽見〈給愛麗絲〉或〈少女的祈禱〉，台灣街頭最道地的日常小遊戲開跑！用垃圾車地圖查詢台北、新北、基隆、桃園、新竹、台中、高雄、彰化、雲林的停靠點與預計到站時間。',
       siteName: '垃圾車地圖',
     },
     skipToContent: '跳至主要內容',
@@ -306,8 +340,8 @@ export const COPY: Record<Locale, WelcomeCopy> = {
     },
     cities: {
       eyebrow: '收錄縣市',
-      title: '目前支援台灣 7 個縣市',
-      subtitle: '超過 8 萬個官方公開停靠時段，每週自動同步；也能直接瀏覽各行政區的時刻表。',
+      title: '目前支援台灣 9 個縣市',
+      subtitle: '超過 9 萬個官方公開停靠時段，每週自動同步；也能直接瀏覽各行政區的時刻表。',
       scheduleCta: '查看時刻表',
       mapCta: '在地圖上探索全部站點',
     },
@@ -321,7 +355,7 @@ export const COPY: Record<Locale, WelcomeCopy> = {
         },
         {
           title: '雙北要用專用垃圾袋',
-          body: '台北市、新北市的一般垃圾要裝專用垃圾袋（超商、超市買得到），資源回收不用；桃園、台中、高雄、彰化、雲林用一般袋即可。',
+          body: '台北市、新北市的一般垃圾要裝專用垃圾袋（超商、超市買得到），資源回收不用；基隆、桃園、新竹、台中、高雄、彰化、雲林用一般袋即可。',
         },
         {
           title: '黃車收垃圾，白綠車收回收',
@@ -430,8 +464,8 @@ export const COPY: Record<Locale, WelcomeCopy> = {
     },
     cities: {
       eyebrow: 'Coverage',
-      title: 'Seven Taiwanese cities & counties covered',
-      subtitle: 'Over 80,000 official stop times, synced weekly from open government data, plus district timetables (in Traditional Chinese).',
+      title: 'Nine Taiwanese cities & counties covered',
+      subtitle: 'Over 90,000 official stop times, synced weekly from open government data, plus district timetables (in Traditional Chinese).',
       scheduleCta: 'Timetable',
       mapCta: 'Explore all stops on the map',
     },
@@ -445,7 +479,7 @@ export const COPY: Record<Locale, WelcomeCopy> = {
         },
         {
           title: 'Taipei & New Taipei need official bags',
-          body: 'General garbage goes in official pay-as-you-throw bags from any convenience store or supermarket; recycling doesn’t need them. Taoyuan, Taichung, Kaohsiung, Changhua & Yunlin accept regular bags.',
+          body: 'General garbage goes in official pay-as-you-throw bags from any convenience store or supermarket; recycling doesn’t need them. Keelung, Taoyuan, Hsinchu, Taichung, Kaohsiung, Changhua & Yunlin accept regular bags.',
         },
         {
           title: 'Yellow truck for garbage, white truck for recycling',
@@ -488,7 +522,7 @@ export const COPY: Record<Locale, WelcomeCopy> = {
     meta: {
       title: '台湾ゴミ出しガイド｜台湾ゴミ収集車マップ',
       description:
-        '夕方、路地に「エリーゼのために」が流れたら台湾名物のゴミ出しタイム！台北・新北・桃園・台中・高雄・彰化・雲林の停留所と到着予定時刻をマップでかんたん検索。',
+        '夕方、路地に「エリーゼのために」が流れたら台湾名物のゴミ出しタイム！台北・新北・基隆・桃園・新竹・台中・高雄・彰化・雲林の停留所と到着予定時刻をマップでかんたん検索。',
       siteName: '台湾ゴミ収集車マップ',
     },
     skipToContent: 'メインコンテンツへスキップ',
@@ -554,8 +588,8 @@ export const COPY: Record<Locale, WelcomeCopy> = {
     },
     cities: {
       eyebrow: '対応エリア',
-      title: '台湾の7県市に対応',
-      subtitle: '行政のオープンデータから8万件以上の停留所時刻を毎週自動更新。マップを開かずに見られる地区別時刻表（繁体字）もあります。',
+      title: '台湾の9県市に対応',
+      subtitle: '行政のオープンデータから9万件以上の停留所時刻を毎週自動更新。マップを開かずに見られる地区別時刻表（繁体字）もあります。',
       scheduleCta: '時刻表を見る',
       mapCta: 'マップで全停留所を見る',
     },
@@ -569,7 +603,7 @@ export const COPY: Record<Locale, WelcomeCopy> = {
         },
         {
           title: '台北・新北は有料の指定ゴミ袋が必要',
-          body: '台北市・新北市では一般ゴミに指定ゴミ袋が必要です（コンビニやスーパーで購入できます。資源ゴミは不要）。桃園・台中・高雄・彰化・雲林は普通の袋でOKです。',
+          body: '台北市・新北市では一般ゴミに指定ゴミ袋が必要です（コンビニやスーパーで購入できます。資源ゴミは不要）。基隆・桃園・新竹・台中・高雄・彰化・雲林は普通の袋でOKです。',
         },
         {
           title: '黄色は一般ゴミ、白×緑は資源回収車',
@@ -612,7 +646,7 @@ export const COPY: Record<Locale, WelcomeCopy> = {
     meta: {
       title: '대만 쓰레기 버리는 법 & 이용 가이드 | 대만 쓰레기차 지도',
       description:
-        '골목에 〈엘리제를 위하여〉가 울려 퍼지면 출동! 타이베이·신베이·타오위안·타이중·가오슝·장화·윈린 쓰레기차 정류장과 도착 예정 시간을 지도에서 한눈에 찾으세요.',
+        '골목에 〈엘리제를 위하여〉가 울려 퍼지면 출동! 타이베이·신베이·지룽·타오위안·신주·타이중·가오슝·장화·윈린 쓰레기차 정류장과 도착 예정 시간을 지도에서 한눈에 찾으세요.',
       siteName: '대만 쓰레기차 지도',
     },
     skipToContent: '본문으로 바로가기',
@@ -678,8 +712,8 @@ export const COPY: Record<Locale, WelcomeCopy> = {
     },
     cities: {
       eyebrow: '지원 지역',
-      title: '대만 7개 시·현 지원',
-      subtitle: '공공데이터 기반 8만 건이 넘는 정류장 시간을 매주 자동 업데이트해요. 지도 없이 바로 보는 구역별 시간표(중국어 번체)도 있어요.',
+      title: '대만 9개 시·현 지원',
+      subtitle: '공공데이터 기반 9만 건이 넘는 정류장 시간을 매주 자동 업데이트해요. 지도 없이 바로 보는 구역별 시간표(중국어 번체)도 있어요.',
       scheduleCta: '시간표 보기',
       mapCta: '지도에서 전체 정류장 둘러보기',
     },
@@ -693,7 +727,7 @@ export const COPY: Record<Locale, WelcomeCopy> = {
         },
         {
           title: '타이베이·신베이는 전용 종량제 봉투 필수',
-          body: '타이베이시와 신베이시는 일반 쓰레기에 전용 종량제 봉투가 필요해요(편의점·마트에서 구매, 재활용품은 제외). 타오위안·타이중·가오슝·장화·윈린은 일반 봉투도 괜찮아요.',
+          body: '타이베이시와 신베이시는 일반 쓰레기에 전용 종량제 봉투가 필요해요(편의점·마트에서 구매, 재활용품은 제외). 지룽·타오위안·신주·타이중·가오슝·장화·윈린은 일반 봉투도 괜찮아요.',
         },
         {
           title: '노란 차는 일반 쓰레기, 흰·초록 차는 재활용',

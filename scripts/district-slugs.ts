@@ -17,11 +17,18 @@ export const districtSlugs: Record<City, Record<string, string>> = {
     蘆洲區: 'luzhou', 貢寮區: 'gongliao', 金山區: 'jinshan', 雙溪區: 'shuangxi',
     鶯歌區: 'yingge',
   },
+  keelung: {
+    七堵區: 'qidu', 中山區: 'zhongshan', 中正區: 'zhongzheng', 仁愛區: 'ren-ai',
+    信義區: 'xinyi', 安樂區: 'anle', 暖暖區: 'nuannuan',
+  },
   taoyuan: {
     中壢區: 'zhongli', 八德區: 'bade', 大園區: 'dayuan', 大溪區: 'daxi',
     復興區: 'fuxing', 平鎮區: 'pingzhen', 新屋區: 'xinwu', 桃園區: 'taoyuan',
     楊梅區: 'yangmei', 蘆竹區: 'luzhu', 觀音區: 'guanyin', 龍潭區: 'longtan',
     龜山區: 'guishan',
+  },
+  hsinchu: {
+    北區: 'north', 東區: 'east', 香山區: 'xiangshan',
   },
   taichung: {
     中區: 'central', 北區: 'north', 北屯區: 'beitun', 南區: 'south', 南屯區: 'nantun',

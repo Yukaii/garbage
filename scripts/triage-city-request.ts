@@ -27,7 +27,9 @@ interface FunctionCallArguments {
 const SUPPORTED_CITIES = [
   '台北市', '臺北市', 'Taipei', 'taipei',
   '新北市', 'New Taipei', 'new-taipei',
+  '基隆市', 'Keelung', 'keelung',
   '桃園市', 'Taoyuan', 'taoyuan',
+  '新竹市', 'Hsinchu City', 'Hsinchu', 'hsinchu',
   '台中市', '臺中市', 'Taichung', 'taichung',
   '高雄市', 'Kaohsiung', 'kaohsiung',
   '彰化縣', 'Changhua', 'changhua',

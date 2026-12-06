@@ -88,6 +88,40 @@ export interface TaichungTrashCollectionPoint {
   recyclingDays?: string;
 }
 
+// Keelung City data structure (green-cycle.klcg.gov.tw / z92.askeycloudapi.com)
+export interface KeelungTrashCollectionPoint {
+  district: string; // District (行政區, e.g., "暖暖區")
+  routeId: string; // Upstream route ID
+  route: string; // Route name (includes district, e.g., "1-1暖暖區八堵路185巷95號")
+  stopId: string; // Upstream stop ID
+  seq: number; // Stop order in route (順序)
+  location: string; // Stop name / address
+  arrivalTime: string; // HHMM
+  departureTime: string; // HHMM
+  longitude: string; // WGS84
+  latitude: string; // WGS84
+  garbageDays?: string; // Compact ISO weekdays, e.g. "12456"
+  recyclingDays?: string; // Compact ISO weekdays, e.g. "246"
+  foodscrapsDays?: string; // Compact ISO weekdays, e.g. "12456"
+}
+
+// Hsinchu City data structure (7966.hccg.gov.tw)
+export interface HsinchuTrashCollectionPoint {
+  district: string; // District (行政區: 東區 / 北區 / 香山區)
+  routeId: string; // Upstream route ID
+  route: string; // Route name (e.g., "5-3頂埔牛埔路口(次、下午)")
+  pointId: string; // Upstream stop ID
+  seq: number; // Stop order in route (順序)
+  location: string; // Stop name (pointName)
+  arrivalTime: string; // HHMM
+  departureTime: string; // HHMM
+  longitude: string; // WGS84
+  latitude: string; // WGS84
+  garbageDays?: string; // Compact ISO weekdays, e.g. "12456" or "7"
+  recyclingDays?: string; // Compact ISO weekdays, e.g. "15"
+  foodscrapsDays?: string; // Compact ISO weekdays, e.g. "12456"
+}
+
 // Taoyuan City data structure (route.tyoem.gov.tw)
 export interface TaoyuanTrashCollectionPoint {
   district: string; // District (行政區, e.g., "桃園區")
@@ -131,7 +165,7 @@ export type CollectionSchedule = Partial<Record<CollectionType, number[]>>;
 // Unified data structure for the app
 export interface UnifiedTrashCollectionPoint {
   id: string;
-  city: string; // City name (台北市/新北市/桃園市/台中市/高雄市/彰化縣/雲林縣)
+  city: string; // City name (台北市/新北市/基隆市/桃園市/新竹市/台中市/高雄市/彰化縣/雲林縣)
   district: string; // District/鄉鎮市區
   village: string; // Village/里 (may be empty for real-time data)
   location: string; // Location name
@@ -147,11 +181,11 @@ export interface UnifiedTrashCollectionPoint {
   departureTime: string; // Format: HHMM for internal use
   longitude: string;
   latitude: string;
-  source: 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
-  /** Stop order within the route when the source publishes one (New Taipei's `rank`, Taoyuan/HWMS `seq`). */
+  source: 'taipei' | 'new-taipei' | 'keelung' | 'taoyuan' | 'hsinchu' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
+  /** Stop order within the route when the source publishes one (New Taipei's `rank`, Keelung/Taoyuan/Hsinchu/HWMS `seq`). */
   sequence?: number;
   /**
-   * Weekly schedule: per stop for New Taipei, Taoyuan, Taichung (all-days mode only), Changhua, and Yunlin;
+   * Weekly schedule: per stop for New Taipei, Keelung, Taoyuan, Hsinchu, Taichung (all-days mode only), Changhua, and Yunlin;
    * citywide Wed/Sun-off rule for Taipei and Kaohsiung. Absent from Taichung's today-only map data.
    */
   schedule?: CollectionSchedule;
@@ -169,7 +203,7 @@ export interface RouteInfo {
   district: string; // District
   pointCount: number; // Number of stops
   points: UnifiedTrashCollectionPoint[]; // Ordered stops
-  source: 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
+  source: 'taipei' | 'new-taipei' | 'keelung' | 'taoyuan' | 'hsinchu' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin';
 }
 
 // Valhalla route geometry (from data branch routes/)

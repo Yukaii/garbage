@@ -1,13 +1,22 @@
 import { describe, expect, test } from 'bun:test';
 import { NewTaipeiAdapter } from '../../src/cities/adapters/NewTaipeiAdapter';
+import { KeelungAdapter } from '../../src/cities/adapters/KeelungAdapter';
 import { TaoyuanAdapter } from '../../src/cities/adapters/TaoyuanAdapter';
+import { HsinchuAdapter } from '../../src/cities/adapters/HsinchuAdapter';
 import { TaichungAdapter } from '../../src/cities/adapters/TaichungAdapter';
 import { ChanghuaAdapter } from '../../src/cities/adapters/ChanghuaAdapter';
 import { YunlinAdapter } from '../../src/cities/adapters/YunlinAdapter';
 import { cityRegistry } from '../../src/cities/cityRegistry';
 import { taipeiIsoWeekday } from '../../src/utils/taipeiTime';
 import { cityOfPointId } from './data';
-import type { HwmsTrashCollectionPoint, NewTaipeiTrashCollectionPoint, TaichungTrashCollectionPoint, TaoyuanTrashCollectionPoint } from '../../src/types';
+import type {
+  HsinchuTrashCollectionPoint,
+  HwmsTrashCollectionPoint,
+  KeelungTrashCollectionPoint,
+  NewTaipeiTrashCollectionPoint,
+  TaichungTrashCollectionPoint,
+  TaoyuanTrashCollectionPoint,
+} from '../../src/types';
 
 const ntpc = (over: Record<string, string>) =>
   ({
@@ -155,5 +164,86 @@ describe('TaoyuanAdapter', () => {
       tyPoint({ district: '八德區', village: '', route: '八德區 E', garbageDays: undefined, recyclingDays: '146', foodscrapsDays: undefined }),
     );
     expect(recycleOnly.schedule).toEqual({ recycling: [1, 4, 6] });
+  });
+});
+
+describe('HsinchuAdapter and KeelungAdapter', () => {
+  const hsinchu = new HsinchuAdapter();
+  const keelung = new KeelungAdapter();
+
+  const hcPoint = (over: Partial<HsinchuTrashCollectionPoint> = {}): HsinchuTrashCollectionPoint => ({
+    district: '東區',
+    routeId: '163',
+    route: '2-6科園科學園路(主、晚上)',
+    pointId: '465',
+    seq: 13,
+    location: '光明新村',
+    arrivalTime: '1837',
+    departureTime: '1847',
+    longitude: '120.9983',
+    latitude: '24.79074',
+    garbageDays: '12456',
+    recyclingDays: '15',
+    foodscrapsDays: '12456',
+    ...over,
+  });
+
+  const klPoint = (over: Partial<KeelungTrashCollectionPoint> = {}): KeelungTrashCollectionPoint => ({
+    district: '暖暖區',
+    routeId: '65fab3f3d8d36e9688b82f69',
+    route: '1-1暖暖區八堵路185巷95號',
+    stopId: '65f15b315e1fc1c5020f61be',
+    seq: 1,
+    location: '八堵路185巷95號',
+    arrivalTime: '1747',
+    departureTime: '1750',
+    longitude: '121.7252',
+    latitude: '25.10089',
+    garbageDays: '12456',
+    recyclingDays: '246',
+    foodscrapsDays: '12456',
+    ...over,
+  });
+
+  test('registers Hsinchu City and Keelung City in cityRegistry and resolves point IDs', () => {
+    expect(cityRegistry.getCityIds()).toContain('hsinchu');
+    expect(cityRegistry.getCityIds()).toContain('keelung');
+
+    const mappedHc = hsinchu.mapToUnified(hcPoint());
+    expect(mappedHc).toMatchObject({
+      source: 'hsinchu',
+      city: '新竹市',
+      district: '東區',
+      village: '',
+      route: '2-6科園科學園路(主、晚上)',
+      carSeq: '2-6科園科學園路(主、晚上)',
+      sequence: 13,
+      arrivalTime: '1837',
+      departureTime: '1847',
+      longitude: '120.9983',
+      latitude: '24.79074',
+      schedule: { garbage: [1, 2, 4, 5, 6], recycling: [1, 5], foodscraps: [1, 2, 4, 5, 6] },
+    });
+    expect(cityOfPointId(mappedHc.id)).toBe('hsinchu');
+
+    const sundayHc = hsinchu.mapToUnified(hcPoint({ garbageDays: '7', recyclingDays: undefined, foodscrapsDays: '7' }));
+    expect(sundayHc.schedule).toEqual({ garbage: [7], foodscraps: [7] });
+
+    const mappedKl = keelung.mapToUnified(klPoint());
+    expect(mappedKl).toMatchObject({
+      source: 'keelung',
+      city: '基隆市',
+      district: '暖暖區',
+      village: '',
+      route: '1-1暖暖區八堵路185巷95號',
+      carSeq: '1-1暖暖區八堵路185巷95號',
+      sequence: 1,
+      arrivalTime: '1747',
+      departureTime: '1750',
+      longitude: '121.7252',
+      latitude: '25.10089',
+      schedule: { garbage: [1, 2, 4, 5, 6], recycling: [2, 4, 6], foodscraps: [1, 2, 4, 5, 6] },
+    });
+    expect(cityOfPointId(mappedKl.id)).toBe('keelung');
   });
 });
