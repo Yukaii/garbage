@@ -358,7 +358,7 @@ export default function RouteSelector({
             </div>
 
             {/* Routes List */}
-            <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
+            <div className="flex-1 space-y-1.5 overflow-y-auto px-3 pt-3 pb-[calc(0.75rem+var(--safe-bottom))]">
               {routes.map((route) => (
                 <button
                   key={route.routeKey}

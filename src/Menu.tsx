@@ -53,7 +53,7 @@ export function Menu({
   return (
     <div
       ref={menuRef}
-      className="absolute right-4 top-14 z-50 w-56 origin-top-right rounded-xl border border-neutral-200 bg-white/95 p-1.5 shadow-xl backdrop-blur-md focus:outline-none dark:border-neutral-800 dark:bg-neutral-900/95 md:right-6"
+      className="absolute right-[max(1rem,var(--safe-right))] top-[calc(3.5rem+max(0.25rem,var(--pwa-top-inset)))] z-50 w-56 origin-top-right rounded-xl border border-neutral-200 bg-white/95 p-1.5 shadow-xl backdrop-blur-md focus:outline-none dark:border-neutral-800 dark:bg-neutral-900/95 md:right-[max(1.5rem,var(--safe-right))]"
     >
       <div className="space-y-0.5">
         <button

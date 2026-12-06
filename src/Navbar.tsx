@@ -47,14 +47,14 @@ export function Navbar({
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b border-neutral-200/80 bg-white/95 backdrop-blur-md dark:border-neutral-800/80 dark:bg-neutral-950/90 ${className}`}
+      className={`sticky top-0 z-50 border-b border-neutral-200/80 bg-white dark:border-neutral-800/80 dark:bg-neutral-950 ${className}`}
       style={{
-        paddingTop: 'max(0.25rem, env(safe-area-inset-top))',
-        paddingLeft: 'env(safe-area-inset-left)',
-        paddingRight: 'env(safe-area-inset-right)',
+        paddingTop: 'max(0.25rem, var(--pwa-top-inset))',
+        paddingLeft: 'var(--safe-left)',
+        paddingRight: 'var(--safe-right)',
       }}
     >
-      <div className="flex h-14 items-center justify-between gap-3 px-4 md:px-6">
+      <div className="relative flex h-14 items-center justify-between gap-3 px-4 md:px-6">
         {/* Left: Logo & Title */}
         <div className={`flex items-center gap-2.5 ${isSearchExpanded ? 'hidden md:flex' : 'flex'}`}>
           <Logo size={26} className="shrink-0 text-neutral-900 dark:text-neutral-100" />

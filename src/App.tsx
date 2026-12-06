@@ -19,6 +19,7 @@ import AdSense from './AdSense';
 import { updateThemeColor, initializeThemeColor } from './utils/themeColor';
 import { useFavorites } from './hooks/useFavorites';
 import { useDataMeta, oldestUpdate } from './hooks/useDataMeta';
+import { useIosPwaBlurWorkaround } from './hooks/useIosPwaBlurWorkaround';
 import { getPointIdFromUrl, getCityFromPointId } from './utils/share';
 import { Navbar } from './Navbar';
 import { FilterBar } from './FilterBar';
@@ -81,6 +82,7 @@ function App() {
   const { starredPointIds, toggleStar, starredCount } = useFavorites();
   const dataMeta = useDataMeta();
   const dataUpdatedAt = oldestUpdate(dataMeta, loadedCities);
+  useIosPwaBlurWorkaround();
 
   const handleViewportChange = (bounds: { north: number; south: number; east: number; west: number }, zoom: number) => {
     setViewportBounds(bounds);
@@ -254,6 +256,8 @@ function App() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-white dark:bg-neutral-950">
+      {/* Real fixed opaque top cap for iOS 26/27 standalone PWA scroll-edge sampling */}
+      <div className="ios-pwa-top-cap" aria-hidden="true" />
       <Navbar
         selectedCity={selectedCity}
         onCityChange={setSelectedCity}

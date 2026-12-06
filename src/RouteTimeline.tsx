@@ -262,7 +262,7 @@ export default function RouteTimeline({
   );
 
   const list = (
-    <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
+    <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-[calc(0.5rem+var(--safe-bottom))] md:pb-2">
       {rows}
     </div>
   );

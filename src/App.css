@@ -2,6 +2,95 @@
 
 @variant dark (&:is(.dark *));
 
+/* Safe-area & PWA top-edge tokens (kept on :root so media queries override cleanly) */
+:root {
+  color-scheme: light;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --pwa-top-inset: var(--safe-top);
+  --pwa-top-surface: #ffffff;
+}
+
+html.dark {
+  color-scheme: dark;
+  --pwa-top-surface: #0a0a0a;
+}
+
+/* iOS/iPadOS 26-27 standalone PWA portrait top-blur workaround */
+@media (orientation: portrait) {
+  html.ios-standalone {
+    --pwa-top-inset: max(env(safe-area-inset-top, 0px), 10px);
+  }
+}
+
+@media (display-mode: standalone) and (orientation: portrait) {
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --pwa-top-inset: max(env(safe-area-inset-top, 0px), 10px);
+    }
+  }
+}
+
+html,
+body {
+  background-color: var(--pwa-top-surface);
+}
+
+/* Real fixed opaque top-edge cap so WebKit's scroll-edge sampler anchors a solid
+   top bar color instead of washing a blurred overlay across the header. */
+.ios-pwa-top-cap {
+  display: none;
+}
+
+html.ios-standalone .ios-pwa-top-cap {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--pwa-top-inset);
+  background-color: var(--pwa-top-surface);
+  pointer-events: none;
+  z-index: 55;
+  transform: translateZ(0);
+}
+
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    .ios-pwa-top-cap {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--pwa-top-inset);
+      background-color: var(--pwa-top-surface);
+      pointer-events: none;
+      z-index: 55;
+      transform: translateZ(0);
+    }
+  }
+}
+
+/* Transient root-scrollability during the 1-frame scroll nudge that clears
+   iOS 27's stuck initial portrait top blur without shifting visible UI. */
+html.ios-pwa-scroll-nudge,
+html.ios-pwa-scroll-nudge body {
+  height: auto;
+  min-height: calc(100dvh + 2px);
+  overflow-y: auto;
+}
+
+html.ios-pwa-scroll-nudge #root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
 @layer utilities {
   .no-scrollbar::-webkit-scrollbar {
     display: none;
