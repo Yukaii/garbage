@@ -291,7 +291,7 @@ export function renderLivePage(
     `<p>${escapeHtml(description)}</p>`,
     `<p><a href="${origin}/" data-open-map>開啟互動垃圾車地圖</a>${quickLinks ? ` · ${quickLinks}` : ''}</p>`,
     `<section><h2>支援即時 GPS 追蹤的縣市（${escapeHtml(liveNames)}）</h2><p>${escapeHtml(liveNames)}由市政府開放資料平台提供垃圾車即時 GPS 座標。在互動地圖移動至該縣市範圍時，系統每 30 秒自動更新一次，僅顯示最近 10 分鐘內回報的車輛；若某條路線當下沒有即時 GPS 訊號，地圖會自動改以「班表預估」標示。</p><ul>${liveList}</ul></section>`,
-    `<section><h2>依班表預估位置的縣市（${escapeHtml(estimatedNames)}）</h2><p>${escapeHtml(estimatedNames)}目前在本站尚未提供垃圾車即時 GPS 位置（高雄市雖有動態 API 但僅限台灣 IP 存取，尚未接入；其餘縣市目前未公開可供查詢的即時 GPS 資料）。互動地圖上這些縣市的車輛位置皆依公開時刻表推算，一律以空心虛線圖示並標註「班表預估」，不會標示為即時位置；實際抵達時間請以現場與當地清潔隊公告為準。</p><ul>${estimatedList}</ul></section>`,
+    `<section><h2>依班表預估位置的縣市（${escapeHtml(estimatedNames)}）</h2><p>${escapeHtml(estimatedNames)}目前在本站尚未提供垃圾車即時 GPS 位置（高雄市、桃園市、新竹市、基隆市雖有官方動態查詢系統但尚未接入本站；其餘縣市目前未公開可供查詢的即時 GPS 資料）。互動地圖上這些縣市的車輛位置皆依公開時刻表推算，一律以空心虛線圖示並標註「班表預估」，不會標示為即時位置；實際抵達時間請以現場與當地清潔隊公告為準。</p><ul>${estimatedList}</ul></section>`,
     `<section><h2>各縣市動態支援與休息日總覽（今天有垃圾車嗎）</h2><p>以下依各縣市公開班表資料整理主要清運日與停收日；開啟互動地圖後，今日停收的站點會自動灰階顯示。</p><div class="table-scroll" role="region" aria-label="各縣市垃圾車動態與休息日總覽" tabindex="0"><table><caption>各縣市垃圾車動態來源與休息日整理</caption><thead><tr><th scope="col">縣市</th><th scope="col">地圖車輛動態</th><th scope="col">清運與休息日</th><th scope="col">查詢入口</th></tr></thead><tbody>${rows}</tbody></table></div></section>`,
     `<section><h2>如何在互動地圖查看垃圾車動態</h2><ol><li>開啟<a href="${origin}/" data-open-map>互動垃圾車地圖</a>，選擇縣市、使用定位或輸入行政區與路名搜尋。</li><li>點選附近停靠站，再按「查看路線」，即可檢視整條路線的停靠站順序與目前車輛位置。</li><li>留意標籤說明：標示「即時 GPS」代表官方即時回報位置（僅${escapeHtml(liveNames)}）；標示「班表預估」則為依時刻表推算的預估位置。</li></ol></section>`,
     `<p>頁面建置日期：<time datetime="${buildDate}">${buildDate}</time>（非資料更新日期）。時間為台灣時間，實際清運請以當地清潔隊公告為準。</p>`,
@@ -600,7 +600,7 @@ export async function prerender(): Promise<void> {
     }
     const source = Bun.file(`public${adapter.dataUrl}`);
     if (!await source.exists()) {
-      if (cityId === 'taoyuan' || cityId === 'changhua' || cityId === 'yunlin') {
+      if (cityId === 'keelung' || cityId === 'taoyuan' || cityId === 'hsinchu' || cityId === 'changhua' || cityId === 'yunlin') {
         console.warn(`Skipping ${cityId}: ${source.name} not published yet`);
         continue;
       }

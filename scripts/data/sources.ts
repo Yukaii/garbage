@@ -7,7 +7,9 @@
  * records used for validation.
  */
 import { fetchJson } from './http';
+import { fetchHsinchuStops } from './hsinchu';
 import { fetchHwmsCountyStops, mergeHwmsStops, type HwmsCity } from './hwms';
+import { fetchKeelungStops } from './keelung';
 import { fetchTaoyuanStops } from './taoyuan';
 import { fetchStreetBins } from './streetBins';
 
@@ -30,7 +32,17 @@ export interface SourceResult {
 
 export interface Source {
   /** A city's collection points, or another dataset refreshed the same way (`taipei-bins`). */
-  city: 'taipei' | 'new-taipei' | 'taoyuan' | 'taichung' | 'kaohsiung' | 'changhua' | 'yunlin' | 'taipei-bins';
+  city:
+    | 'taipei'
+    | 'new-taipei'
+    | 'keelung'
+    | 'taoyuan'
+    | 'hsinchu'
+    | 'taichung'
+    | 'kaohsiung'
+    | 'changhua'
+    | 'yunlin'
+    | 'taipei-bins';
   /** File name on the data branch. */
   file: string;
   /** A real refresh of this city never has fewer records than this. */
@@ -132,6 +144,33 @@ const newTaipei: Source = {
 };
 
 // ---------------------------------------------------------------------------
+// Keelung: green-cycle.klcg.gov.tw (all 7 districts, native WGS84 coordinates)
+// ---------------------------------------------------------------------------
+
+const keelung: Source = {
+  city: 'keelung',
+  file: 'keelung-trash-collection-points.json',
+  minRecords: 1_200,
+  async fetch() {
+    const { records, routeCount, districtCount, skippedCount } = await fetchKeelungStops();
+    return {
+      content: jsonLines(records),
+      records: records.map(r => ({
+        name: r.location,
+        time: r.arrivalTime,
+        lat: Number(r.latitude),
+        lng: Number(r.longitude),
+      })),
+      notes: [
+        `${districtCount} districts, ${routeCount} routes`,
+        ...(skippedCount > 0 ? [`${skippedCount} skipped (blank/invalid time or coordinates)`] : []),
+      ],
+    };
+  },
+  countPrevious: content => (JSON.parse(content) as unknown[]).length,
+};
+
+// ---------------------------------------------------------------------------
 // Taoyuan: route.tyoem.gov.tw (all 13 districts, native WGS84 coordinates)
 // ---------------------------------------------------------------------------
 
@@ -141,6 +180,33 @@ const taoyuan: Source = {
   minRecords: 5_000,
   async fetch() {
     const { records, routeCount, districtCount, skippedCount } = await fetchTaoyuanStops();
+    return {
+      content: jsonLines(records),
+      records: records.map(r => ({
+        name: r.location,
+        time: r.arrivalTime,
+        lat: Number(r.latitude),
+        lng: Number(r.longitude),
+      })),
+      notes: [
+        `${districtCount} districts, ${routeCount} routes`,
+        ...(skippedCount > 0 ? [`${skippedCount} skipped (blank/invalid time or coordinates)`] : []),
+      ],
+    };
+  },
+  countPrevious: content => (JSON.parse(content) as unknown[]).length,
+};
+
+// ---------------------------------------------------------------------------
+// Hsinchu City: 7966.hccg.gov.tw (all 3 districts, native WGS84 coordinates)
+// ---------------------------------------------------------------------------
+
+const hsinchu: Source = {
+  city: 'hsinchu',
+  file: 'hsinchu-trash-collection-points.json',
+  minRecords: 2_000,
+  async fetch() {
+    const { records, routeCount, districtCount, skippedCount } = await fetchHsinchuStops();
     return {
       content: jsonLines(records),
       records: records.map(r => ({
@@ -388,7 +454,9 @@ const taipeiBins: Source = {
 export const SOURCES: Record<Source['city'], Source> = {
   taipei,
   'new-taipei': newTaipei,
+  keelung,
   taoyuan,
+  hsinchu,
   taichung,
   kaohsiung,
   changhua: hwmsSource('changhua', 3_000),

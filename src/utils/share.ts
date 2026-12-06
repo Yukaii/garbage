@@ -40,7 +40,9 @@ export function getCityFromPointId(pointId: string): string | null {
   // Handle known city prefixes
   if (pointId.startsWith('new-taipei-')) return 'new-taipei';
   if (pointId.startsWith('taipei-')) return 'taipei';
+  if (pointId.startsWith('keelung-')) return 'keelung';
   if (pointId.startsWith('taoyuan-')) return 'taoyuan';
+  if (pointId.startsWith('hsinchu-')) return 'hsinchu';
   if (pointId.startsWith('taichung-')) return 'taichung';
   if (pointId.startsWith('kaohsiung-')) return 'kaohsiung';
   if (pointId.startsWith('changhua-')) return 'changhua';

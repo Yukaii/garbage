@@ -37,6 +37,17 @@ NTPC_SIZE=$(du -h public/new-taipei-trash-collection-points.json | cut -f1)
 NTPC_COUNT=$(jq 'length' public/new-taipei-trash-collection-points.json)
 echo "   ✓ $NTPC_COUNT records ($NTPC_SIZE)"
 
+# Dump Keelung City data (optional until initial data refresh is published to data branch)
+if git cat-file -e data:keelung-trash-collection-points.json 2>/dev/null; then
+  echo "📍 Keelung City..."
+  git show data:keelung-trash-collection-points.json > public/keelung-trash-collection-points.json
+  KEELUNG_SIZE=$(du -h public/keelung-trash-collection-points.json | cut -f1)
+  KEELUNG_COUNT=$(jq 'length' public/keelung-trash-collection-points.json)
+  echo "   ✓ $KEELUNG_COUNT records ($KEELUNG_SIZE)"
+else
+  echo "📍 Keelung City... (not yet on data branch, skipping)"
+fi
+
 # Dump Taoyuan City data (optional until initial data refresh is published to data branch)
 if git cat-file -e data:taoyuan-trash-collection-points.json 2>/dev/null; then
   echo "📍 Taoyuan City..."
@@ -46,6 +57,17 @@ if git cat-file -e data:taoyuan-trash-collection-points.json 2>/dev/null; then
   echo "   ✓ $TAOYUAN_COUNT records ($TAOYUAN_SIZE)"
 else
   echo "📍 Taoyuan City... (not yet on data branch, skipping)"
+fi
+
+# Dump Hsinchu City data (optional until initial data refresh is published to data branch)
+if git cat-file -e data:hsinchu-trash-collection-points.json 2>/dev/null; then
+  echo "📍 Hsinchu City..."
+  git show data:hsinchu-trash-collection-points.json > public/hsinchu-trash-collection-points.json
+  HSINCHU_SIZE=$(du -h public/hsinchu-trash-collection-points.json | cut -f1)
+  HSINCHU_COUNT=$(jq 'length' public/hsinchu-trash-collection-points.json)
+  echo "   ✓ $HSINCHU_COUNT records ($HSINCHU_SIZE)"
+else
+  echo "📍 Hsinchu City... (not yet on data branch, skipping)"
 fi
 
 # Dump Taichung City data
@@ -120,7 +142,8 @@ else
     echo "{"
     sep=""
     for pair in "taipei:trash-collection-points.json" "new-taipei:new-taipei-trash-collection-points.json" \
-                "taoyuan:taoyuan-trash-collection-points.json" "taichung:taichung-trash-collection-points.json" \
+                "keelung:keelung-trash-collection-points.json" "taoyuan:taoyuan-trash-collection-points.json" \
+                "hsinchu:hsinchu-trash-collection-points.json" "taichung:taichung-trash-collection-points.json" \
                 "kaohsiung:kaohsiung-trash-collection-points.json" "changhua:changhua-trash-collection-points.json" \
                 "yunlin:yunlin-trash-collection-points.json"; do
       city="${pair%%:*}"; file="${pair#*:}"

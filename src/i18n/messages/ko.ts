@@ -5,7 +5,9 @@ export const ko: Messages = {
   cities: {
     taipei: '타이베이시',
     'new-taipei': '신베이시',
+    keelung: '지룽시',
     taoyuan: '타오위안시',
+    hsinchu: '신주시',
     taichung: '타이중시',
     kaohsiung: '가오슝시',
     changhua: '장화현',
@@ -251,7 +253,9 @@ export const ko: Messages = {
     sources: {
       taipei: '타이베이시 공공데이터: 쓰레기차 수거 지점',
       'new-taipei': '신베이시 공공데이터: 쓰레기차·재활용 수거차 노선',
+      keelung: '지룽시 환경보호국: 쓰레기 수거 노선 및 시간표 시스템',
       taoyuan: '타오위안시 환경관리처: 쓰레기 수거 노선 및 시간표 시스템',
+      hsinchu: '신주시 환경보호국: 쓰레기 수거 노선 및 시간표 시스템',
       taichung: '타이중시 공공데이터: 정시·정점 쓰레기 수거 지점',
       kaohsiung: '가오슝시 공공데이터: 쓰레기차 노선과 정류장',
       changhua: '환경부 환경관리서 전국 쓰레기차 노선 조회: 장화현',

@@ -72,7 +72,7 @@ export function registerTools(server: McpServer): void {
     {
       title: 'Find nearby collection points',
       description:
-        'Find garbage-truck stops near a coordinate in Taipei, New Taipei, Taoyuan, Taichung, Kaohsiung, Changhua or Yunlin, nearest first, with arrival times. Searches every city whose area overlaps the radius unless `city` is given.',
+        'Find garbage-truck stops near a coordinate in Taipei, New Taipei, Keelung, Taoyuan, Hsinchu City, Taichung, Kaohsiung, Changhua or Yunlin, nearest first, with arrival times. Searches every city whose area overlaps the radius unless `city` is given.',
       inputSchema: z.object({
         lat: z.number().min(21).max(26).describe('Latitude (WGS84)'),
         lng: z.number().min(118).max(123).describe('Longitude (WGS84)'),
@@ -155,7 +155,7 @@ export function registerTools(server: McpServer): void {
       description:
         'Where garbage and recycling trucks are right now, from the city\'s official GPS feed (New Taipei: every ~2 min; Taichung: every few minutes). ' +
         'Only trucks that reported in the last 10 minutes are listed; outside collection hours the list is short or empty. ' +
-        'Match a truck to its stops by `key` = a stop\'s `vehicleKey`. Taipei, Taoyuan, Kaohsiung, Changhua and Yunlin do not have a live feed here yet; use get_schedule for their timetables.',
+        'Match a truck to its stops by `key` = a stop\'s `vehicleKey`. Taipei, Keelung, Taoyuan, Hsinchu City, Kaohsiung, Changhua and Yunlin do not have a live feed here yet; use get_schedule for their timetables.',
       inputSchema: z.object({
         city: z.enum(LIVE_CITIES).describe('new-taipei or taichung'),
         lat: z.number().min(21).max(26).optional().describe('With lng: list trucks nearest this point first'),

@@ -11,7 +11,9 @@ export const zhTW = {
   cities: {
     taipei: '台北市',
     'new-taipei': '新北市',
+    keelung: '基隆市',
     taoyuan: '桃園市',
+    hsinchu: '新竹市',
     taichung: '台中市',
     kaohsiung: '高雄市',
     changhua: '彰化縣',
@@ -249,7 +251,9 @@ export const zhTW = {
     sources: {
       taipei: '台北市政府資料開放平台：垃圾車收集點資料集',
       'new-taipei': '新北市政府資料開放平台：垃圾車與資源回收車路線',
+      keelung: '基隆市環境保護局：基隆垃圾車來了清運路線查詢網',
       taoyuan: '桃園市政府環境管理處：垃圾清運路線即時查詢系統',
+      hsinchu: '新竹市環境保護局：新竹市清運車便民查詢網',
       taichung: '台中市政府資料開放平台：定時定點垃圾收運地點',
       kaohsiung: '高雄市政府資料開放平台：垃圾車清運路線與點位',
       changhua: '環境部環境管理署全國垃圾車清運路線查詢網：彰化縣清運路線與停靠點',

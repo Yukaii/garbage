@@ -109,7 +109,24 @@ test('fetchMultipleCities keeps the cities that loaded', async () => {
   }
 });
 
-test('viewport and share helpers include taoyuan, changhua and yunlin', () => {
+test('viewport and share helpers include keelung, taoyuan, hsinchu, changhua and yunlin', () => {
+  // Keelung center (仁愛區 / 信義區) overlaps New Taipei's outer bounding box
+  const keelungView = getCitiesInViewport({ north: 25.15, south: 25.11, east: 121.76, west: 121.72 }, 12);
+  expect(keelungView).toContain('keelung');
+  expect(keelungView).toContain('new-taipei');
+  expect(getCitiesInViewport({ north: 25.15, south: 25.11, east: 121.76, west: 121.72 }, 9)).toEqual([]);
+  expect(getCityFromPointId('keelung-abc123')).toBe('keelung');
+
+  // Hsinchu City center (東區 / 北區)
+  const hsinchuView = getCitiesInViewport({ north: 24.82, south: 24.78, east: 121.0, west: 120.95 }, 12);
+  expect(hsinchuView).toContain('hsinchu');
+  // Multi-city viewport straddling Hsinchu City (東區) and Taoyuan (楊梅/新屋 south-west corner)
+  const hsinchuTaoyuanBorder = getCitiesInViewport({ north: 24.86, south: 24.8, east: 121.04, west: 120.96 }, 12);
+  expect(hsinchuTaoyuanBorder).toContain('hsinchu');
+  expect(hsinchuTaoyuanBorder).toContain('taoyuan');
+  expect(getCitiesInViewport({ north: 24.82, south: 24.78, east: 121.0, west: 120.95 }, 9)).toEqual([]);
+  expect(getCityFromPointId('hsinchu-abc123')).toBe('hsinchu');
+
   // Taoyuan center (桃園區 / 中壢區)
   expect(getCitiesInViewport({ north: 25.02, south: 24.94, east: 121.34, west: 121.2 }, 12)).toContain('taoyuan');
   // Multi-city viewport straddling New Taipei (林口) and Taoyuan (龜山)
